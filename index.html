@@ -1208,13 +1208,19 @@ const QZ={pack(x,z,yaw,sp,ride){const ci=Math.floor(x/128),cj=Math.floor(z/128);
     return btoa(String.fromCharCode(...new Uint8Array(d.buffer)))},
   unpack(s){try{const b=atob(s);if(b.length!==9)return null;const u=new Uint8Array(9);for(let i=0;i<9;i++)u[i]=b.charCodeAt(i);const d=new DataView(u.buffer);const id=d.getUint16(0);const ci=(id>>8)-128,cj=(id&255)-128;
     return{ci,cj,x:ci*128+d.getInt16(2)/100,z:cj*128+d.getInt16(4)/100,yaw:d.getUint8(6)/256*TAU,sp:d.getUint8(7)/10,ride:d.getUint8(8)}}catch(e){return null}}};
-// multiplayer transport (offline on the static site); a Colyseus client implements the same three calls
-const ROOM_T={name:'room',async connect(h){return false},send(st){return Promise.resolve()}};
+// multiplayer transport on the website: a WebSocket to the site's own room server at /mp (reconnects after drops)
+const ROOM_T={name:'ws',all:new Map(),async connect(h){if(!('WebSocket' in window)||location.protocol==='file:')return false;this.h=h;return new Promise(res=>{let done=false;
+  const go=()=>{let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/mp')}catch(e){if(!done){done=true;res(false)}return}this.ws=ws;
+    ws.onopen=()=>{NET.ok=true;NET.lastStr='';if(!done){done=true;res(true)}};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(m.t==='all'){this.all.clear();for(const p of m.list||[])this.all.set(p.id,p.st)}else if(m.t==='p')this.all.set(m.id,m.st);else if(m.t==='x')this.all.delete(m.id);this.flush()};
+    ws.onclose=()=>{const was=NET.ok;NET.ok=false;this.all.clear();this.flush();if(!done){done=true;res(false)}if(was||this.tries++<3)setTimeout(go,4000+Math.random()*6000)}};this.tries=0;go()})},
+  flush(){if(this.ft)return;this.ft=setTimeout(()=>{this.ft=0;this.h.peers([...this.all].map(([id,st])=>({id,st})))},100)},
+  send(st){if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(st));return Promise.resolve()}};
 Object.assign(NET,{T:ROOM_T,toff:0,qc:null,lastStr:'',sent:0,peerCb:[],chatCb:[],clock(){return(Date.now()+this.toff)/1000},
   onPeers(f){this.peerCb.push(f)},onChat(f){this.chatCb.push(f)},
   async connect(T){if(T)this.T=T;try{if(!await this.T.connect({peers:l=>this.recv(l),lost:()=>{this.ok=false}}))return;this.ok=true}catch(e){}},
   near(ci,cj){const c=OBST.center();return Math.abs(ci-c[0])<=1&&Math.abs(cj-c[1])<=1},
-  recv(list){const seen=new Set();for(const{id,st:pr}of list){let p=null;if(typeof pr.b==='string')p=QZ.unpack(pr.b);else if(Array.isArray(pr.t))p={x:+pr.t[0]||0,z:+pr.t[2]||0,yaw:+pr.t[3]||0,ride:pr.t[4]|0,sp:+pr.t[5]||0,ci:Math.floor((+pr.t[0]||0)/128),cj:Math.floor((+pr.t[2]||0)/128)};
+  recv(list){this.all=list;const seen=new Set();for(const{id,st:pr}of list){let p=null;if(typeof pr.b==='string')p=QZ.unpack(pr.b);else if(Array.isArray(pr.t))p={x:+pr.t[0]||0,z:+pr.t[2]||0,yaw:+pr.t[3]||0,ride:pr.t[4]|0,sp:+pr.t[5]||0,ci:Math.floor((+pr.t[0]||0)/128),cj:Math.floor((+pr.t[2]||0)/128)};
       if(!p||!this.near(p.ci,p.cj))continue;seen.add(id);let q=this.peers.get(id);if(!q){q={x:p.x,y:0,z:p.z,yaw:p.yaw,sayTs:0,qTs:0};this.peers.set(id,q)}
       q.tx=p.x;q.tz=p.z;q.tyaw=p.yaw;q.ci=p.ci;q.cj=p.cj;q.ride=['foot','bike','skate','car','sit'][p.ride]||'foot';q.sp=p.sp;q.nick=NAMEF.ok(pr.n)?String(pr.n).trim().slice(0,16):'Tiger';
       const lk=pr.k||{};q.fur=FUR[lk.f]?lk.f:'orange';q.shorts=SHORTS[lk.s]?lk.s:'black';q.extra=EXTRA[lk.e]!==undefined?lk.e:'none';q.att=ATT[lk.a]?lk.a:'cheerful';if(+pr.w&&+pr.w!==q.w){if(q.w!==undefined)q.waveUntil=performance.now()+1400;q.w=+pr.w}
@@ -1226,6 +1232,33 @@ Object.assign(NET,{T:ROOM_T,toff:0,qc:null,lastStr:'',sent:0,peerCb:[],chatCb:[]
     if(now-this.lastSend<200)return;const ride=ME.sit?4:Math.max(0,['foot','bike','skate','car'].indexOf(ME.ride));
     const st={b:mode==='walk'?QZ.pack(cam.x,cam.z,life?(ME.ride==='car'?ME.car.yaw:life.tigerYaw):0,ME.ride==='car'?Math.abs(ME.car.v):Math.hypot(cam.vx,cam.vz),ride):null,n:MYL.nick,k:{f:MYL.fur,s:MYL.shorts,e:MYL.extra,a:MYL.att},s:this.say,c:this.qc,w:this.wave||0};
     const str=JSON.stringify(st);if(str===this.lastStr&&now-this.lastSend<2000)return;this.lastStr=str;this.lastSend=now;this.sent++;this.T.send(st)}});
+/* ---------- v24f: Online panel. A pill next to the menu shows how many tigers are in the shared world; tapping it lists everyone's name
+   and distance, with Go to jump next to them (other tigers are only drawn within about 400 m). ---------- */
+const ONLINE24=(()=>{let el=null,pn=null,open=false;
+  const css=`#onl{position:fixed;z-index:4;top:calc(18px + env(safe-area-inset-top,0px));right:calc(max(16px,env(safe-area-inset-right,0px)) + 60px);height:38px;padding:0 12px 0 10px;display:flex;align-items:center;gap:7px;
+    font:700 15px/1 'Barlow Condensed',Outfit,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--cream);background:linear-gradient(var(--ui3),var(--ui));border:3px solid var(--line);clip-path:var(--cut);cursor:pointer}
+  #onl i{width:9px;height:9px;background:#5fd16a;box-shadow:0 0 0 2px var(--line)}#onl.off i{background:var(--mute)}
+  #onlp{position:fixed;z-index:5;top:calc(64px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));width:min(280px,calc(100vw - 32px));max-height:50vh;overflow:auto;padding:10px 12px;
+    font:600 15px/1.25 'Barlow Condensed',Outfit,sans-serif;color:var(--cream);background:var(--ui);border:3px solid var(--line);clip-path:var(--cut)}
+  #onlp h3{margin:0 0 6px;font:400 20px/1 Bangers,Impact,sans-serif;letter-spacing:.05em;color:var(--gold)}#onlp .r{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--ui3)}
+  #onlp .r span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#onlp .r small{color:var(--mute)}#onlp button{font:700 14px 'Barlow Condensed',sans-serif;text-transform:uppercase;color:var(--line);background:var(--gold);border:2px solid var(--line);padding:3px 10px;cursor:pointer}
+  #onlp p{margin:6px 0 0;color:var(--mute);font-size:14px}body.starting #onl,body.starting #onlp{visibility:hidden}`;
+  const who=()=>{const L=[];for(const{id,st}of(NET.all||[])){if(!st)continue;const p=typeof st.b==='string'?QZ.unpack(st.b):null;L.push({id,n:NAMEF.ok(st.n)?String(st.n).trim().slice(0,16):'Tiger',p})}return L};
+  function go(p){if(!p)return;if(mode!=='walk'&&typeof setMode==='function')setMode('walk');if(IN.on&&IN.exit)IN.exit();if(ME.ride!=='foot')setRide('foot');const s=freeSpot(p.x+2,p.z+2);cam.x=s[0];cam.z=s[1];cam.vx=cam.vz=0;toggle(false)}
+  function render(){if(!pn)return;pn.textContent='';const h=document.createElement('h3');pn.appendChild(h);const L=who();h.textContent=NET.ok?(L.length+1)+' online':'Offline';
+    const row=(name,sub,p)=>{const r=document.createElement('div');r.className='r';const s=document.createElement('span');s.textContent=name;const m=document.createElement('small');m.textContent=sub;r.append(s,m);
+      if(p){const b=document.createElement('button');b.textContent='Go';b.onclick=()=>go(p);r.appendChild(b)}pn.appendChild(r)};
+    row((MYL.nick||'Tiger')+' (you)','',null);for(const q of L){const d=q.p?Math.hypot(q.p.x-cam.x,q.p.z-cam.z):null;row(q.n,d===null?'':d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km',q.p)}
+    if(!L.length){const t=document.createElement('p');t.textContent=NET.ok?'Nobody else is exploring right now. Share the link to play together.':'Not connected to the shared world.';pn.appendChild(t)}}
+  function toggle(v){open=v===undefined?!open:v;if(pn)pn.hidden=!open;if(open)render()}
+  function init(){if(el||!document.body)return;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+    el=document.createElement('button');el.id='onl';el.className='off';el.setAttribute('aria-label','Players online');el.innerHTML='<i></i><b>Solo</b>';el.onclick=e=>{e.stopPropagation();toggle()};document.body.appendChild(el);
+    pn=document.createElement('div');pn.id='onlp';pn.hidden=true;document.body.appendChild(pn);
+    setInterval(()=>{const n=who().length+1;el.classList.toggle('off',!NET.ok);el.lastChild.textContent=NET.ok?n+' online':'Solo';if(open)render()},1000)}
+  if(document.readyState==='loading')addEventListener('DOMContentLoaded',init);else init();
+  return{toggle,who}})();
+window.__ONLINE=ONLINE24;
+
 function sendChat(m,qid){m=clean(m).trim();if(!m)return;const ts=Date.now();if(qid!==undefined)NET.qc=[qid,ts];else NET.say={m,ts};chatLog('You',m);if(life&&mode==='walk')life.sayMe(m,7000);if(life&&/^\s*m+i+z+\b/i.test(m))life.miz(cam.x,cam.z);
   if(!NET.ok&&NET.log.length<2)chatLog('·','You are the only tiger here right now. Share this page to explore together.')}
 
