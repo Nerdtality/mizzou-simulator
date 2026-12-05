@@ -333,6 +333,42 @@ body.starting .hud.tl,body.starting #menuBtn,body.starting .hud.bl #help,body.st
 #drawer,#menuBtn,#help.ctl,#start .sbox,#wardrobe,#prompt,#mini{transition:background-color .8s,border-color .8s}
 body.tui .hud.bl #help.ctl{display:none}@media (max-width:600px){.hud.bl #help.ctl{display:none}}
 #drawer{z-index:6}
+
+/* v22: Borderlands-style panels: the 1869 lithograph from the loading screen under a tinted wash and a halftone dot screen,
+   ink-black chamfered frame with an inner gold line, heavy gold corner brackets and rivets, hazard-striped header, slanted section tags */
+:root{--frame:url("data:image/svg+xml,%3Csvg width='96' height='96' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath d='M15 1.5H94.5V81L81 94.5H1.5V15Z' fill='none' stroke='%230b0908' stroke-width='3'/%3E%3Cpath d='M17.5 5.5H90.5V79.3L79.3 90.5H5.5V17.5Z' fill='none' stroke='%23f2b51e' stroke-width='1.4' stroke-opacity='.75'/%3E%3Cpath d='M72 5.5H90.5V24' fill='none' stroke='%23f2b51e' stroke-width='3.2'/%3E%3Cpath d='M5.5 72V90.5H24' fill='none' stroke='%23f2b51e' stroke-width='3.2'/%3E%3Cpath d='M17.5 5.5L5.5 17.5' stroke='%23f2b51e' stroke-width='3.2'/%3E%3Cpath d='M90.5 79.3L79.3 90.5' stroke='%23f2b51e' stroke-width='3.2'/%3E%3Ccircle cx='84.5' cy='11.5' r='1.6' fill='%230b0908'/%3E%3Ccircle cx='11.5' cy='84.5' r='1.6' fill='%230b0908'/%3E%3C/svg%3E");--uirgb:34,30,27}
+#drawer,#start .sbox,#wardrobe,#mepanel{
+  border:14px solid transparent!important;border-image:var(--frame) 16 / 16px stretch!important;border-radius:0!important;
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)!important;
+  background:radial-gradient(rgba(5,4,3,.42) 1px,transparent 1.55px) 0 0/5px 5px,
+    radial-gradient(rgba(255,240,200,.05) .8px,transparent 1.2px) 2.5px 2.5px/5px 5px,
+    linear-gradient(160deg,rgba(var(--uirgb),.80),rgba(var(--uirgb),.93) 60%,rgba(var(--uirgb),.97)),
+    url(loading.jpg) 35% 30%/auto 220% no-repeat,var(--ui)!important;
+  box-shadow:none!important;backdrop-filter:none!important}
+#drawer{padding:0!important}
+#mepanel{padding:6px 8px!important;color:var(--cream)}
+#start .sbox{padding:6px 8px 4px!important}
+#wardrobe .whead,.tr-head{position:relative;background:linear-gradient(var(--gold2),var(--gold) 60%,#d99a10)!important;border-bottom:3px solid var(--line)!important;
+  font:700 22px/1 var(--px)!important;letter-spacing:.06em;color:var(--line)!important;text-transform:uppercase;padding:11px 14px!important;
+  clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.tr-head::after,#wardrobe .whead::after{content:"";position:absolute;right:0;top:0;bottom:0;width:92px;
+  background:repeating-linear-gradient(-55deg,var(--line) 0 7px,transparent 7px 14px);clip-path:polygon(22px 0,100% 0,100% 100%,0 100%);opacity:.85}
+#drawer .panel{border-top:2px solid rgba(11,9,8,.85)!important;box-shadow:inset 0 1px 0 rgba(255,230,170,.08)!important;padding:12px 12px 12px!important}
+#drawer .panel::before,#wardrobe h4{display:inline-block!important;background:var(--line);color:var(--gold)!important;font:700 12px var(--px)!important;letter-spacing:.14em;
+  text-transform:uppercase;padding:4px 16px 4px 9px;margin:0 0 8px -12px!important;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);box-shadow:none}
+#wardrobe h4{margin:14px 0 6px -12px!important}
+#drawer .row{padding:6px 8px!important;margin:0 -8px;border-bottom:1px dashed rgba(255,230,170,.10)}
+#drawer .row:last-of-type{border-bottom:0}
+#drawer .row:hover{background:rgba(242,181,30,.07)}
+#drawer .row>span,#start .sub,#start .legal,#drawer .legal{text-shadow:0 1px 0 rgba(0,0,0,.7)}
+#drawer .legal{border-top:2px solid rgba(11,9,8,.85)!important;margin:0}
+#drawer select{background-color:rgba(11,9,8,.85)!important}
+#drawer .row button,#drawer .seg button{border:2px solid var(--line)!important}
+#start h2{margin-top:6px}
+#menuBtn{border:0!important;border-image:var(--frame) 16 / 12px stretch!important;border-style:solid!important;border-width:10px!important;padding:0!important;width:58px;height:54px;
+  background:radial-gradient(rgba(5,4,3,.42) 1px,transparent 1.55px) 0 0/5px 5px,linear-gradient(rgba(var(--uirgb),.85),rgba(var(--uirgb),.95)),url(loading.jpg) 40% 30%/auto 600%!important;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)!important}
+#mepanel{z-index:8!important}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
@@ -1510,7 +1546,7 @@ const START=(()=>{let el=null,on=false;
     const shut=()=>{if(document.body.classList.contains('menu'))document.getElementById('menuBtn').click()};
     document.getElementById('resume').onclick=()=>{shut();canvas.focus()};
     document.getElementById('wardb').onclick=()=>{shut();if(mode!=='walk')setMode('walk');if(ME.ride!=='foot')setRide('foot');WARD.open()};
-    document.getElementById('mapb').onclick=()=>{shut();MAPHUD.toggle(true)};
+    document.getElementById('mapb').onclick=()=>{shut();MAPHUD.toggle(true)};document.getElementById('me').addEventListener('click',shut);
     addEventListener('keydown',e=>{if(!on||WARD.isOpen())return;if(e.key==='Enter'){e.preventDefault();go()}e.stopImmediatePropagation()},true);
     addEventListener('keyup',e=>{if(on&&!WARD.isOpen())e.stopImmediatePropagation()},true)}
   return{init,show,get on(){return on}}})();
@@ -1537,7 +1573,7 @@ const THEME=(()=>{let t=0;const root=document.documentElement.style;
   const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
   function tick(dt){t-=dt;if(t>0)return;t=.5;if(typeof ENVU==='undefined')return;const l=Math.min(1,Math.max(0,ENVU.uLamp.value||0));
     const sk=rgb('#'+ENVU.uSkyCol.value.getHexString());const sm=Math.max(...sk,1),skn=sk.map(v=>v/sm*255);
-    for(const k in DAY){let c=mix(rgb(DAY[k]),rgb(NIGHT[k]),l);if(k.startsWith('ui')){const s=Math.max(...c)/255;c=mix(c,skn.map(v=>v*Math.max(.12,s)),.22)}root.setProperty('--'+k,hex(c))}
+    for(const k in DAY){let c=mix(rgb(DAY[k]),rgb(NIGHT[k]),l);if(k.startsWith('ui')){const s=Math.max(...c)/255;c=mix(c,skn.map(v=>v*Math.max(.12,s)),.22)}root.setProperty('--'+k,hex(c));if(k==='ui')root.setProperty('--uirgb',c.map(v=>Math.round(v)).join(','))}
     document.body.classList.toggle('night',l>.5)}
   return{tick}})();
 
