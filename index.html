@@ -292,6 +292,47 @@ body.inside .bub:not(.me){display:none}
 #wardrobe .wfoot{padding:10px 12px;border-top:2px solid var(--line)}
 #wdone{width:100%;background:linear-gradient(var(--gold2),var(--gold) 55%,#d99a10);color:var(--line);border:2px solid var(--line);clip-path:var(--cut);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 0 var(--goldd);font-size:16px}
 @media (max-width:600px){#wardrobe{top:auto;bottom:12px;transform:none;max-height:55vh}}
+
+/* v21: start screen, controls bar, reworked menu */
+body.starting .hud.tl,body.starting #menuBtn,body.starting .hud.bl #help,body.starting #prompt,body.starting #tui{visibility:hidden}
+#start{position:fixed;inset:0;z-index:7;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 60%,rgba(10,8,7,.15),rgba(10,8,7,.72))}
+#start .sbox{width:min(440px,100%);background:var(--ui);border:3px solid var(--line);clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);
+  box-shadow:inset 0 3px 0 var(--gold);padding:18px 20px 16px;color:var(--cream)}
+#start h2{margin:0;font:700 40px/1 var(--px);letter-spacing:.02em;color:var(--cream);text-shadow:3px 0 var(--line),-3px 0 var(--line),0 3px var(--line),0 -3px var(--line),5px 5px var(--line)}
+#start h2 b{color:var(--gold)}
+#start .sub{margin:8px 0 14px;font:500 15px var(--px);color:var(--mute)}
+#start label{display:block;font:600 12px var(--px);letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+#s_name{width:100%;box-sizing:border-box;font:600 18px var(--px);color:var(--cream);background:var(--line);border:2px solid #4a423b;padding:10px 12px;outline:none}
+#s_name:focus{border-color:var(--gold)}
+#s_err{margin:6px 0 0;font:600 13px var(--px);color:#ff8a6a}
+#start .sbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+#start .sbtns button{min-height:48px;font:700 16px var(--px);letter-spacing:.03em;text-transform:none;border:2px solid var(--line);clip-path:var(--cut);cursor:pointer;
+  background:linear-gradient(var(--ui3),var(--ui2));color:var(--cream);box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -3px 0 rgba(0,0,0,.4)}
+#start .sbtns .pri{background:linear-gradient(var(--gold2),var(--gold) 55%,#d99a10);color:var(--line);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 0 var(--goldd)}
+#start .sbtns button:hover{filter:brightness(1.12)}
+#start .legal{margin:14px 0 0;padding-top:10px;border-top:2px solid var(--line);font:500 12px/1.4 var(--px);color:var(--mute)}
+@media (max-width:420px){#start .sbtns{grid-template-columns:1fr}#start h2{font-size:32px}}
+/* controls bar */
+.hud.bl #help.ctl{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;max-width:min(760px,calc(100vw - 340px));background:var(--ui);border:3px solid var(--line);clip-path:var(--cut);
+  box-shadow:inset 0 -3px 0 var(--gold);padding:7px 12px 8px;border-radius:0;font:500 13px var(--px);color:var(--cream)}
+#help.ctl span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#help.ctl kbd{min-width:20px;padding:2px 6px 3px;text-align:center;font:700 12px var(--px);color:var(--line);background:linear-gradient(#ffe089,var(--gold));border:2px solid var(--line);border-radius:3px;box-shadow:0 2px 0 var(--line)}
+@media (max-width:900px){.hud.bl #help.ctl{max-width:calc(100vw - 32px)}}
+/* menu */
+#drawer>.panel{display:block!important}
+#drawer .row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:5px 0}
+#drawer .row>span{font:600 14px var(--px);color:var(--cream)}
+#drawer .row>span small{display:block;font:500 11px var(--px);color:var(--mute);margin-top:2px}
+#drawer .row select{min-width:150px;max-width:180px}
+#drawer .seg{display:inline-flex;gap:0}
+#drawer .seg button{min-width:72px}
+#drawer .wide{width:100%;margin-top:4px}
+#drawer #resume{width:100%;background:linear-gradient(var(--gold2),var(--gold) 55%,#d99a10);color:var(--line);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 0 var(--goldd)}
+#drawer .legal{padding:10px 12px 12px;border-top:2px solid var(--line);font:500 11px/1.4 var(--px);color:var(--mute)}
+#drawer #envnote{font:500 11px var(--px);color:var(--mute);text-align:left;padding:2px 0 0}
+#drawer,#menuBtn,#help.ctl,#start .sbox,#wardrobe,#prompt,#mini{transition:background-color .8s,border-color .8s}
+body.tui .hud.bl #help.ctl{display:none}@media (max-width:600px){.hud.bl #help.ctl{display:none}}
+#drawer{z-index:6}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
@@ -310,11 +351,26 @@ body.inside .bub:not(.me){display:none}
 <button id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><i></i><i></i><i></i></button>
 <div class="hud tr" id="drawer">
   <div class="tr-head">Menu</div>
-  <div class="panel" data-h="Travel"><select id="goto" aria-label="Go to a landmark"><option value="">Go to…</option></select></div>
-  <div class="panel" id="modes" data-h="Play as"><button id="mWalk" aria-pressed="false">Tiger</button><button id="mFly" aria-pressed="true">Fly</button></div>
-  <div class="panel" id="envp" data-h="World"><select id="e_tod" aria-label="Time of day"><option value="live">Time: live</option><option value="morning">Morning</option><option value="day">Midday</option><option value="afternoon">Afternoon</option><option value="dusk">Dusk</option><option value="night">Night</option></select><select id="e_weather" aria-label="Weather"><option value="live">Weather: live</option><option value="clear">Clear</option><option value="cloudy">Cloudy</option><option value="rain">Rain</option><option value="snow">Snow</option></select><select id="e_season" aria-label="Season"><option value="live">Season: live</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="fall">Fall</option><option value="winter">Winter</option></select><select id="q_tier" aria-label="Graphics quality"><option value="auto">Quality: Auto</option><option value="low">Low</option><option value="mid">Mid</option><option value="high">High</option></select><div id="envnote"></div></div>
-  <div class="panel" data-h="Display and sound"><button id="q" aria-pressed="true" hidden>Shadows</button><button id="snd" aria-pressed="true">Sound</button><button id="mus" aria-pressed="true">Music</button><button id="retro" aria-pressed="true" hidden>Retro</button><button id="ink" aria-pressed="true" hidden>Comic</button><button id="me">My Tiger</button><button id="perfb" aria-pressed="false" title="Performance numbers (` key)">Perf</button></div>
-  <div class="panel" data-h="Controls"><div id="keys"><kbd>W A S D</kbd><span>Move</span><kbd>Shift</kbd><span>Run</span><kbd>Space</kbd><span>Jump</span><kbd>F</kbd><span>Tiger / fly</span><kbd>B</kbd><span>Bike</span><kbd>K</kbd><span>Skateboard</span><kbd>C</kbd><span>Car</span><kbd>E</kbd><span>Sit / use / enter</span><kbd>H</kbd><span>Wave</span><kbd>T</kbd><span>Chat (or Tab)</span><kbd>M</kbd><span>Map</span><kbd>V</kbd><span>Camera</span><kbd>1–8</kbd><span class="w">Skate tricks: kickflip, heelflip, shove-it, 360 flip, manual, grind, varial, boneless</span></div></div>
+  <div class="panel" data-h="Game"><button id="resume">Back to the game</button>
+    <div class="row"><span>Play as<small>Walk as the tiger or fly over campus (F)</small></span><div class="seg" id="modes"><button id="mWalk" aria-pressed="false">Tiger</button><button id="mFly" aria-pressed="true">Fly</button></div></div>
+    <div class="row"><span>Outfit<small>Tops, colours, shorts, fur</small></span><button id="wardb">Customize</button></div>
+    <div class="row"><span>Name and walk style</span><button id="me">Edit</button></div></div>
+  <div class="panel" data-h="Travel">
+    <div class="row"><span>Go to a landmark</span><select id="goto" aria-label="Go to a landmark"><option value="">Choose…</option></select></div>
+    <div class="row"><span>Campus map<small>Click a spot to go there (M)</small></span><button id="mapb">Open map</button></div></div>
+  <div class="panel" id="envp" data-h="World">
+    <div class="row"><span>Time of day</span><select id="e_tod" aria-label="Time of day"><option value="live">Live (Columbia)</option><option value="morning">Morning</option><option value="day">Midday</option><option value="afternoon">Afternoon</option><option value="dusk">Dusk</option><option value="night">Night</option></select></div>
+    <div class="row"><span>Weather</span><select id="e_weather" aria-label="Weather"><option value="live">Live (Columbia)</option><option value="clear">Clear</option><option value="cloudy">Cloudy</option><option value="rain">Rain</option><option value="snow">Snow</option></select></div>
+    <div class="row"><span>Season</span><select id="e_season" aria-label="Season"><option value="live">Live (today)</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="fall">Fall</option><option value="winter">Winter</option></select></div>
+    <div id="envnote"></div></div>
+  <div class="panel" data-h="Settings">
+    <div class="row"><span>Graphics quality</span><select id="q_tier" aria-label="Graphics quality"><option value="auto">Auto</option><option value="low">Low</option><option value="mid">Mid</option><option value="high">High</option></select></div>
+    <div class="row"><span>Sound effects</span><button id="snd" aria-pressed="true">On</button></div>
+    <div class="row"><span>Music</span><button id="mus" aria-pressed="true">On</button></div>
+    <div class="row"><span>Performance numbers<small>(` key)</small></span><button id="perfb" aria-pressed="false">Show</button></div>
+    <button id="q" aria-pressed="true" hidden>Shadows</button><button id="retro" aria-pressed="true" hidden>Retro</button><button id="ink" aria-pressed="true" hidden>Comic</button></div>
+  <div class="panel" data-h="All controls"><div id="keys"><kbd>W A S D</kbd><span>Move</span><kbd>Shift</kbd><span>Run</span><kbd>Space</kbd><span>Jump</span><kbd>F</kbd><span>Tiger / fly</span><kbd>B</kbd><span>Bike</span><kbd>K</kbd><span>Skateboard</span><kbd>C</kbd><span>Car</span><kbd>E</kbd><span>Sit / use / enter</span><kbd>H</kbd><span>Wave</span><kbd>T</kbd><span>Chat (or Tab)</span><kbd>M</kbd><span>Map</span><kbd>V</kbd><span>Camera</span><kbd>1–8</kbd><span class="w">Skate tricks while skating</span></div></div>
+  <p class="legal">Mizzou Simulator is an independent fan project. It is not affiliated with, endorsed by or sponsored by the University of Missouri or the University of Missouri System. Building and place names are used only to identify real locations.</p>
 </div>
 <div class="hud bl"><div id="help"><b>Click</b>/drag look · <b>WASD</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>B</b> bike · <b>K</b> skateboard (<b>Space</b> ollie, <b>1</b> kickflip, <b>2</b> heelflip, <b>3</b> shove-it, <b>4</b> 360 flip, <b>5</b> manual, <b>6</b> grind, <b>7</b> varial, <b>8</b> boneless) · <b>C</b> car · <b>E</b> sit · <b>H</b> wave · <b>T</b> chat · <b>M</b> map · <b>F</b> tiger/fly · <b>V</b> camera · <b>`</b> perf</div>
 <div id="credit"><span id="fps"></span><br>Map data © OpenStreetMap contributors (ODbL) · Terrain &amp; heights: USGS 3DEP lidar · Weather: Open-Meteo</div></div>
@@ -334,6 +390,7 @@ body.inside .bub:not(.me){display:none}
   <div id="qp" hidden></div></div>
 <div id="rot" hidden><div><p>Turn your phone sideways for the best view.</p><button id="rotOk">Keep playing</button></div></div>
 <div id="prompt" hidden></div>
+<div id="start" hidden><div class="sbox"><h2>Mizzou <b>Simulator</b></h2><p class="sub">Explore the University of Missouri campus as a tiger.</p><label for="s_name">Your name</label><input id="s_name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Tiger"><p id="s_err" role="alert" hidden></p><div class="sbtns"><button id="s_go" class="pri">Start exploring</button><button id="s_look">Customize tiger</button></div><p class="legal">Mizzou Simulator is an independent fan project. It is not affiliated with, endorsed by or sponsored by the University of Missouri or the University of Missouri System. Building and place names are used only to identify real locations. Names must be family friendly.</p></div></div>
 <div id="wardrobe" hidden><div class="whead">Campus Store<small>Try on outfits. Changes save automatically.</small></div><div class="wbody"></div><div class="wfoot"><button id="wdone">Done</button></div></div>
 <div id="perfhud" hidden></div>
 <script>(()=>{const b=document.getElementById("menuBtn"),set=v=>{document.body.classList.toggle("menu",v);b.setAttribute("aria-expanded",v)};b.addEventListener("click",e=>{e.stopPropagation();set(!document.body.classList.contains("menu"))});document.getElementById("c").addEventListener("pointerdown",()=>set(false));addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("menu")&&document.getElementById("bigmap").hidden)set(false)})})()</script>
@@ -996,7 +1053,7 @@ window.__perf=()=>{const m=renderer.info.memory,f=PH.fr;const n=f.length;let mx=
   return{tier:TIER.name,pref:TIER.pref,auto:TIER.auto,gpu:TIER.gpu,benchMs:TIER.bench&&TIER.bench.ms,calls:PH.calls,tris:PH.tris,maxCalls:mx,tex:m.textures,geo:m.geometries,prog:renderer.info.programs?renderer.info.programs.length:0,
     fps:n>1?Math.round(n/st):0,heapMB:pm?Math.round(pm.usedJSHeapSize/1048576):null,pr:+renderer.getPixelRatio().toFixed(2),shadows:renderer.shadowMap.enabled,chunks:STREAM.vis,meshes:STREAM.total,ups:STREAM.ups,
     people:life&&life.psel?life.psel.ix.length:0,cars:life&&life.csel?life.csel.n:0,colliders:OBST.n,sim:OBST.center().join(','),obst:OBST.st}};
-function perfHud(v){PH.on=v===undefined?!PH.on:v;$('perfhud').hidden=!PH.on;$('perfb').setAttribute('aria-pressed',PH.on);PH.last=0}
+function perfHud(v){PH.on=v===undefined?!PH.on:v;$('perfhud').hidden=!PH.on;$('perfb').setAttribute('aria-pressed',PH.on);$('perfb').textContent=PH.on?'Hide':'Show';PH.last=0}
 
 /* networking: quantized presence (chunk id + int16 cm offsets + uint8 yaw + uint8 speed), 3x3 chunk interest, <=5 Hz and only on change
    (2 s heartbeat), quick phrases as a uint8 id. Transport is behind connect/send/onPeers/onChat so a Colyseus client can replace the room. */
@@ -1014,7 +1071,7 @@ Object.assign(NET,{T:ROOM_T,toff:0,qc:null,lastStr:'',sent:0,peerCb:[],chatCb:[]
   near(ci,cj){const c=OBST.center();return Math.abs(ci-c[0])<=1&&Math.abs(cj-c[1])<=1},
   recv(list){const seen=new Set();for(const{id,st:pr}of list){let p=null;if(typeof pr.b==='string')p=QZ.unpack(pr.b);else if(Array.isArray(pr.t))p={x:+pr.t[0]||0,z:+pr.t[2]||0,yaw:+pr.t[3]||0,ride:pr.t[4]|0,sp:+pr.t[5]||0,ci:Math.floor((+pr.t[0]||0)/128),cj:Math.floor((+pr.t[2]||0)/128)};
       if(!p||!this.near(p.ci,p.cj))continue;seen.add(id);let q=this.peers.get(id);if(!q){q={x:p.x,y:0,z:p.z,yaw:p.yaw,sayTs:0,qTs:0};this.peers.set(id,q)}
-      q.tx=p.x;q.tz=p.z;q.tyaw=p.yaw;q.ci=p.ci;q.cj=p.cj;q.ride=['foot','bike','skate','car','sit'][p.ride]||'foot';q.sp=p.sp;q.nick=clean(pr.n).slice(0,16)||'Tiger';
+      q.tx=p.x;q.tz=p.z;q.tyaw=p.yaw;q.ci=p.ci;q.cj=p.cj;q.ride=['foot','bike','skate','car','sit'][p.ride]||'foot';q.sp=p.sp;q.nick=NAMEF.ok(pr.n)?String(pr.n).trim().slice(0,16):'Tiger';
       const lk=pr.k||{};q.fur=FUR[lk.f]?lk.f:'orange';q.shorts=SHORTS[lk.s]?lk.s:'black';q.extra=EXTRA[lk.e]!==undefined?lk.e:'none';q.att=ATT[lk.a]?lk.a:'cheerful';if(+pr.w&&+pr.w!==q.w){if(q.w!==undefined)q.waveUntil=performance.now()+1400;q.w=+pr.w}
       const s=pr.s;if(s&&typeof s.m==='string'&&+s.ts>q.sayTs){q.sayTs=+s.ts;if(Date.now()-q.sayTs<60000)this.chat(q,clean(s.m))}
       const c=pr.c;if(Array.isArray(c)&&+c[1]>q.qTs){q.qTs=+c[1];if(Date.now()-q.qTs<60000&&QP[c[0]&255])this.chat(q,QP[c[0]&255])}}
@@ -1244,10 +1301,10 @@ const WARD=(()=>{let el=null,open=false,prev=null;
       for(const v in src()){const b=document.createElement('button');b.className='wc';b.dataset.k=k;b.dataset.v=v;const c=sw(k,v);if(c){const i=document.createElement('i');i.style.background=c;b.appendChild(i)}b.appendChild(document.createTextNode(v));
         b.onclick=()=>{MYL[k]=v;saveLook();if(life)life.applyLook();render()};g.appendChild(b)}body.appendChild(g)}
     el.querySelector('#wdone').onclick=()=>close()}
-  function show(v){if(!el)make();open=v;el.hidden=!v;if(v){render();prev=[cam.yaw,cam.pitch];if(life){life.tigerYaw=Math.PI;cam.yaw=Math.PI;cam.pitch=-.08}}else{if(prev){cam.yaw=prev[0];cam.pitch=prev[1]}prev=null;canvas.focus()}}
+  let onC=null;function show(v){if(!el)make();open=v;el.hidden=!v;if(v){render();prev=[cam.yaw,cam.pitch];if(life){life.tigerYaw=Math.PI;cam.yaw=Math.PI;cam.pitch=-.08}}else{if(prev){cam.yaw=prev[0];cam.pitch=prev[1]}prev=null;canvas.focus();const f=onC;onC=null;if(f)f()}}
   function close(){if(open)show(false)}
   addEventListener('keydown',e=>{if(open&&(e.key==='Escape'||e.code==='KeyE')){e.preventDefault();e.stopImmediatePropagation();close()}},true);
-  return{open:()=>show(true),close,isOpen:()=>open}})();
+  return{open:cb=>{onC=cb||null;show(true)},close,isOpen:()=>open}})();
 window.__IN=IN;
 
 /* ---------- v19: skateboard and bike physics. Speed lives on the board / bike (R.v along heading R.h), not on the stick:
@@ -1411,6 +1468,78 @@ const GHX=(()=>{
     if(lampMat){const l=Math.min(1,ENVU.uLamp.value||0);lampMat.color.setRGB(.42+.58*l,.4+.32*l,.37-.05*l)}}
   return{is,add,tick,fans:FANS,get n(){return{gh:GL.rp.length/18,fans:FANS.length,corn:INST.corn.length,trop:INST.palm.length+INST.banana.length+INST.bush.length,arab:INST.arab.length}}}})();
 window.__GHX=GHX;
+
+/* ---------- v21: family-friendly name check, start screen, context controls bar, day/night UI colours ---------- */
+/* Names: 3 to 16 letters, digits, spaces, _ - . ; must contain a letter. Before checking, the name is lower-cased, accents are dropped,
+   look-alike digits and symbols are read as letters (0=o, 1=i, 3=e, 4=a, 5=s, 7=t, @=a, $=s ...), and repeated letters are squeezed,
+   so "Fuuu_ck" and "5h1t" are caught. Strong roots are blocked anywhere in the name; short words that also occur inside clean words
+   (ass, hell, cum, sex ...) are blocked only as whole words. */
+const NAMEF=(()=>{
+  const LEET={'0':'o','1':'i','2':'z','3':'e','4':'a','5':'s','6':'g','7':'t','8':'b','9':'g','@':'a','$':'s','!':'i','|':'i','+':'t','€':'e','£':'l'};
+  const ROOT=['fuck','fuk','fck','fvck','phuck','shit','sht','bitch','biatch','cunt','nigg','niga','nigr','faggot','fagot','pussy','slut','whore','retard','porn','penis','vagin','boob','jizz','dildo',
+    'bastard','twat','wank','kike','tranny','molest','pedophil','paedo','hitler','nazi','kkk','asshole','arsehole','dumbass','jackass','motherf','cocksuck','blowjob','handjob','rapist','killyourself',
+    'horny','nude','naked','orgasm','erection','testicle','scrotum','clit','semen','sperm','masturb','hentai','milf','thot','bollock','prick','shag','wetback','beaner','gook','raghead','towelhead',
+    'heroin','cocaine','dickhead','douche','skank','incest','genital','buttplug','fellat','cumshot','spunk','tits','titties','cameltoe','swastika','hailhitler','siegheil','gestapo'];
+  const WORD=new Set(['ass','asses','fag','fags','cock','cocks','dick','dicks','cum','rape','raped','sex','sexy','tit','hoe','hoes','anal','anus','spic','chink','dyke','pedo','kys','meth','weed','heil',
+    'hell','damn','crap','piss','pissed','butt','poop','nazi','die','kill','suicide','drug','drugs','stoner','vape','booze','beer','shot','gun','guns','murder','admin','moderator','mod','staff','official']);
+  const norm=s=>String(s||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[0-9@$!|+€£]/g,c=>LEET[c]||c);
+  const squeeze=s=>s.replace(/(.)\1+/g,'$1');
+  function check(raw){const s=String(raw||'').trim().replace(/\s+/g,' ');
+    if(s.length<3)return{ok:false,why:'Use at least 3 characters.'};if(s.length>16)return{ok:false,why:'Use 16 characters or fewer.'};
+    if(!/^[A-Za-z0-9 _.\-]+$/.test(s))return{ok:false,why:'Use letters, numbers, spaces, _ - or . only.'};if(!/[A-Za-z]/.test(s))return{ok:false,why:'Include at least one letter.'};
+    const n=norm(s),flat=n.replace(/[^a-z]/g,''),sq=squeeze(flat);
+    for(const r of ROOT)if(flat.includes(r)||sq.includes(r))return{ok:false,why:'That name isn\'t allowed. Try another.'};
+    const words=n.split(/[^a-z]+/).filter(Boolean).concat(s.split(/(?=[A-Z])/).map(w=>norm(w).replace(/[^a-z]/g,'')).filter(Boolean));
+    for(const w of words)if(WORD.has(w)||WORD.has(squeeze(w)))return{ok:false,why:'That name isn\'t allowed. Try another.'};
+    return{ok:true,name:s}}
+  return{check,ok:n=>check(n).ok}})();
+window.__NAMEF=NAMEF;
+
+/* start screen shown after loading: name, Start exploring, Customize tiger, not-affiliated note */
+const START=(()=>{let el=null,on=false;
+  function err(t){const e=document.getElementById('s_err');e.textContent=t||'';e.hidden=!t}
+  function show(){el=document.getElementById('start');on=true;el.hidden=false;document.body.classList.add('starting');const i=document.getElementById('s_name');i.value=MYL.nick&&MYL.nick!=='Tiger'?MYL.nick:'';err('');
+    if(!(typeof TOUCH!=='undefined'&&TOUCH))setTimeout(()=>i.focus(),60)}
+  function takeName(){const v=document.getElementById('s_name').value.trim();if(!v){MYL.nick='Tiger';saveLook();return true}const r=NAMEF.check(v);if(!r.ok){err(r.why);return false}
+    MYL.nick=r.name;saveLook();const n=document.getElementById('lk_nick');if(n)n.value=MYL.nick;return true}
+  function go(){if(!takeName())return;on=false;el.hidden=true;document.body.classList.remove('starting');if(typeof SND!=='undefined'&&SND.gesture)SND.gesture();canvas.focus();
+    toast('Welcome, '+MYL.nick+'! Use W A S D to walk. Controls are along the bottom.')}
+  function look(){if(!takeName())return;el.hidden=true;WARD.open(()=>{if(on){el.hidden=false}})}
+  function init(){el=document.getElementById('start');document.getElementById('s_go').onclick=go;document.getElementById('s_look').onclick=look;
+    const i=document.getElementById('s_name');i.addEventListener('input',()=>err(''));
+    const shut=()=>{if(document.body.classList.contains('menu'))document.getElementById('menuBtn').click()};
+    document.getElementById('resume').onclick=()=>{shut();canvas.focus()};
+    document.getElementById('wardb').onclick=()=>{shut();if(mode!=='walk')setMode('walk');if(ME.ride!=='foot')setRide('foot');WARD.open()};
+    document.getElementById('mapb').onclick=()=>{shut();MAPHUD.toggle(true)};
+    addEventListener('keydown',e=>{if(!on||WARD.isOpen())return;if(e.key==='Enter'){e.preventDefault();go()}e.stopImmediatePropagation()},true);
+    addEventListener('keyup',e=>{if(on&&!WARD.isOpen())e.stopImmediatePropagation()},true)}
+  return{init,show,get on(){return on}}})();
+
+/* controls bar: only the keys that work right now */
+const CTRL=(()=>{let el=null,last='',t=0;
+  const SETS={
+    fly:[['W A S D','Fly'],['Space','Up'],['Q','Down'],['Shift','Faster'],['F','Land as tiger'],['M','Map']],
+    foot:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Use / sit'],['B','Bike'],['K','Skateboard'],['C','Car'],['H','Wave'],['T','Chat'],['M','Map'],['F','Fly']],
+    inside:[['W A S D','Walk'],['Shift','Run'],['E','Use / sit'],['H','Wave'],['T','Chat'],['M','Map']],
+    sit:[['E','Stand up'],['W A S D','Get up and walk'],['H','Wave'],['T','Chat']],
+    bike:[['W','Pedal'],['S','Brake'],['A D','Steer'],['Shift','Sprint'],['Space','Bunny hop'],['B','Get off'],['M','Map']],
+    skate:[['W','Push'],['S','Foot brake'],['A D','Steer'],['Shift','Push harder'],['Space','Ollie'],['1','Kickflip'],['2','Heelflip'],['3','Shove-it'],['4','360 flip'],['5','Manual'],['6','Grind'],['7','Varial'],['8','Boneless'],['K','Get off']],
+    car:[['W','Gas'],['S','Brake / reverse'],['A D','Steer'],['C','Get out'],['M','Map']]};
+  function state(){if(mode!=='walk')return'fly';if(ME.sit)return'sit';if(IN.on)return'inside';return SETS[ME.ride]?ME.ride:'foot'}
+  function tick(dt){t-=dt;if(t>0)return;t=.2;if(!el){el=document.getElementById('help');if(!el)return;el.classList.add('ctl')}const k=state();if(k===last)return;last=k;
+    el.textContent='';for(const[a,b]of SETS[k]){const s=document.createElement('span');const kb=document.createElement('kbd');kb.textContent=a;s.appendChild(kb);s.appendChild(document.createTextNode(b));el.appendChild(s)}}
+  return{tick}})();
+
+/* UI colours follow the sky: warm graphite by day, deep blue at night, tinted toward the horizon colour (same source as the map tint) */
+const THEME=(()=>{let t=0;const root=document.documentElement.style;
+  const DAY={ui:'#2a2420',ui2:'#37302a',ui3:'#463d35',cream:'#f5e9cf',mute:'#bfae95'},NIGHT={ui:'#121a2c',ui2:'#1b2540',ui3:'#283454',cream:'#e2e8f6',mute:'#93a2c2'};
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),hex=c=>'#'+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+  const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+  function tick(dt){t-=dt;if(t>0)return;t=.5;if(typeof ENVU==='undefined')return;const l=Math.min(1,Math.max(0,ENVU.uLamp.value||0));
+    const sk=rgb('#'+ENVU.uSkyCol.value.getHexString());const sm=Math.max(...sk,1),skn=sk.map(v=>v/sm*255);
+    for(const k in DAY){let c=mix(rgb(DAY[k]),rgb(NIGHT[k]),l);if(k.startsWith('ui')){const s=Math.max(...c)/255;c=mix(c,skn.map(v=>v*Math.max(.12,s)),.22)}root.setProperty('--'+k,hex(c))}
+    document.body.classList.toggle('night',l>.5)}
+  return{tick}})();
 
 /* roads and walks: procedural asphalt, lane lines, curbs, jointed concrete, brick pavers, steps, crosswalks; wet sheen and snow */
 const RIB_PRE=`{vec4 R=vR;float k=R.z+.001;float u=R.x;float hw=R.w;float vm=R.y*hw;float fwv=max(fwidth(vm),1e-4);float n1=en(vWP.xz*1.3);float n2=en(vWP.xz*7.);float n3=en(vWP.xz*.15);vec3 col;tw=0.;
@@ -2545,9 +2674,9 @@ function merge(gs){gs=gs.map(g=>g.userData.ni||g);let n=0;for(const g of gs)n+=g
 
 /* ---------- environment controls ---------- */
 for(const k of['tod','weather','season'])$('e_'+k).onchange=e=>{ENV[k]=e.target.value;if(k==='weather'&&ENV.weather==='live'&&!ENV.live.ok)fetchLive();applyEnv();canvas.focus()};
-$('snd').setAttribute('aria-pressed',SND.st.on);$('mus').setAttribute('aria-pressed',SND.st.music);
-$('snd').onclick=()=>{SND.gesture();SND.setOn(!SND.st.on);$('snd').setAttribute('aria-pressed',SND.st.on);canvas.focus()};
-$('mus').onclick=()=>{SND.gesture();SND.setMusic(!SND.st.music);$('mus').setAttribute('aria-pressed',SND.st.music);canvas.focus()};
+const OO=(id,v)=>{const b=$(id);b.setAttribute('aria-pressed',v);b.textContent=v?'On':'Off'};OO('snd',SND.st.on);OO('mus',SND.st.music);
+$('snd').onclick=()=>{SND.gesture();SND.setOn(!SND.st.on);OO('snd',SND.st.on);canvas.focus()};
+$('mus').onclick=()=>{SND.gesture();SND.setMusic(!SND.st.music);OO('mus',SND.st.music);canvas.focus()};
 {const sg=()=>{if(SND.st.on)SND.gesture()};addEventListener('pointerdown',sg);addEventListener('keydown',sg)}
 $('q').onclick=()=>{const on=!renderer.shadowMap.enabled;renderer.shadowMap.enabled=on;sun.castShadow=on;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});$('q').setAttribute('aria-pressed',on);canvas.focus()};
 
@@ -2575,7 +2704,7 @@ $('chatin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escap
 $('chatin').addEventListener('keyup',e=>e.stopPropagation());
 /* My Tiger panel */
 {const sel=(id,obj,k)=>{const s=$(id);for(const o in obj){const op=document.createElement('option');op.value=o;op.textContent=o[0].toUpperCase()+o.slice(1);s.appendChild(op)}s.value=MYL[k];s.onchange=()=>{MYL[k]=s.value;saveLook();if(life)life.applyLook()}};
-  sel('lk_fur',FUR,'fur');sel('lk_sh',SHORTS,'shorts');sel('lk_ex',EXTRA,'extra');sel('lk_att',ATT,'att');const n=$('lk_nick');n.value=MYL.nick;n.oninput=()=>{MYL.nick=clean(n.value).slice(0,16)||'Tiger';saveLook()};
+  sel('lk_fur',FUR,'fur');sel('lk_sh',SHORTS,'shorts');sel('lk_ex',EXTRA,'extra');sel('lk_att',ATT,'att');const n=$('lk_nick');n.value=MYL.nick;n.oninput=()=>{const r=NAMEF.check(n.value);n.style.borderColor=r.ok?'':'#ff8a6a';n.title=r.ok?'':r.why;if(r.ok){MYL.nick=r.name;saveLook()}};
   n.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape'){$('mepanel').hidden=true;canvas.focus()}});n.addEventListener('keyup',e=>e.stopPropagation());
   $('me').onclick=()=>{$('mepanel').hidden=!$('mepanel').hidden};$('lk_done').onclick=()=>{$('mepanel').hidden=true;if(mode!=='walk')setMode('walk');canvas.focus()}}
 /* retro pixel look: render at a fraction of the screen resolution and scale up with hard pixel edges (fewer pixels to shade) */
@@ -2740,13 +2869,13 @@ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);EN
   PERF.f++;PERF.t+=dt;if(PERF.t>2){const fps=PERF.f/PERF.t;PERF.f=0;PERF.t=0;if(!navigator.webdriver){const mx=RETRO.on?Math.min(.36,TIER.T.pr):Math.min(devicePixelRatio,TIER.T.pr),lo=RETRO.on?.24:.7;let pr=renderer.getPixelRatio();
     if(fps<38&&pr>lo){renderer.setPixelRatio(Math.max(lo,pr-(RETRO.on?.05:.15)));resize()}else if(fps>56&&pr<mx){renderer.setPixelRatio(Math.min(mx,pr+(RETRO.on?.04:.1)));resize()}}}
   PERF.sf=(PERF.sf+1)%2;renderer.shadowMap.needsUpdate=PERF.sf===0;
-  renderer.info.reset();GHX.tick(dt);IN.tick(dt);INK.render();window.__calls=renderer.info.render.calls;perfTick(now,dt);fr++;ft+=dt;if(ft>1){$('fps').textContent=Math.round(fr/ft)+' fps';fr=0;ft=0}
+  renderer.info.reset();GHX.tick(dt);CTRL.tick(dt);THEME.tick(dt);IN.tick(dt);INK.render();window.__calls=renderer.info.render.calls;perfTick(now,dt);fr++;ft+=dt;if(ft>1){$('fps').textContent=Math.round(fr/ft)+' fps';fr=0;ft=0}
   requestAnimationFrame(frame)}
 
 loadData().then(D=>{$('lmsg').textContent='Building campus…';return new Promise(r=>setTimeout(()=>r(D),30))}).then(D=>{
   build(D);applyEnv();for(const g of vegGroups)for(const m of g.meshes){m.matrixAutoUpdate=false;m.updateMatrixWorld(true);m.matrixWorldAutoUpdate=false}if(ENV.weather==='live')fetchLive();setInterval(()=>{if(ENV.tod==='live'||ENV.season==='live')applyEnv()},60000);setInterval(()=>{if(ENV.weather==='live')fetchLive()},900000);
-  cam.y=groundAt(cam.x,cam.z)+95;setMode('fly');setTier(TIER.name,'init');netInit();
-  $('load').style.opacity=0;setTimeout(()=>$('load').hidden=true,650);requestAnimationFrame(frame);window.__ready=true;window.__scene=scene;
+  cam.x=279;cam.z=-768;cam.y=groundAt(cam.x,cam.z)+2;setMode('walk');if(life)life.tigerYaw=0;cam.yaw=Math.PI;setTier(TIER.name,'init');netInit();
+  $('load').style.opacity=0;setTimeout(()=>$('load').hidden=true,650);requestAnimationFrame(frame);window.__ready=true;window.__scene=scene;START.init();START.show();
 }).catch(err=>{$('lmsg').textContent='Could not load the campus: '+err.message;console.error(err)});
 window.__cam=cam;window.__g=(x,z)=>groundAt(x,z);window.__mode=m=>{setMode(m)};window.__tod=k=>{ENV.tod=k==='golden'?'afternoon':k;applyEnv()};window.__env=o=>{Object.assign(ENV,o);applyEnv()};window.__fpv=v=>{fpv=v};window.__ME=ME;window.__ride=setRide;window.__sit=toggleSit;window.__wave=wave;window.__retro=setRetro;window.__map=v=>MAPHUD.toggle(v);window.__NET=NET;window.__R=renderer;window.__tier=n=>{TIER.pref=n;setTier(n==='auto'?TIER.auto:n,'test')};window.__TIER=TIER;window.__QZ=QZ;window.__OBST=OBST;window.__STREAM=STREAM;window.__sendChat=sendChat;window.__perfHud=perfHud;
 }
