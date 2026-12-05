@@ -1,6 +1,7 @@
 Map data: (c) OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright
 The derived campus.json (building footprints, roads, areas) is a Derivative Database under the ODbL and is shared under the same licence.
 Terrain and building heights: USGS 3D Elevation Program (3DEP) lidar, public domain.
+Loading screen: A. Ruger, "Bird's eye view of the city of Columbia, Boone Co., Missouri, 1869", Library of Congress Geography and Map Division, public domain.
 Weather: Open-Meteo (CC BY 4.0), fetched live by the page.
 three.js (vendor/three.min.js): MIT licence, Copyright 2010-2023 three.js authors.
 Mizzou Simulator is a fan project and is not affiliated with or endorsed by the University of Missouri.
