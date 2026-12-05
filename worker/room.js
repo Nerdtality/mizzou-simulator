@@ -45,6 +45,15 @@ export class Room {
     const k = raw.k && typeof raw.k === 'object' ? raw.k : {};
     st.k = { f: STR(k.f, 16), s: STR(k.s, 16), e: STR(k.e, 16), a: STR(k.a, 16) };
     st.w = NUM(raw.w) || 0;
+    // inventory: a session token, the item in paw, and at most one gift every 3 s
+    const ITEMS = ['coffee', 'hotdog', 'book', 'pretzel'];
+    if (typeof raw.u === 'string' && /^[a-z0-9]{4,8}$/.test(raw.u)) st.u = raw.u;
+    if (ITEMS.includes(raw.h)) st.h = raw.h;
+    const g = raw.g;
+    if (g && typeof g === 'object' && typeof g.to === 'string' && /^[a-z0-9]{4,8}$/.test(g.to) && ITEMS.includes(g.i) && NUM(g.ts)) {
+      const now = Date.now();
+      if (g.ts === a.gts) st.g = a.st && a.st.g; else if (now - (a.gt || 0) >= 3000) { a.gt = now; a.gts = g.ts; st.g = { to: g.to, i: g.i, ts: g.ts }; }
+    }
     if (Array.isArray(raw.c) && raw.c.length === 2) st.c = [(raw.c[0] | 0) & 255, NUM(raw.c[1]) || 0];
     // chat: a message is new when its timestamp changes; filter it and rate-limit it, otherwise keep the last accepted one
     st.s = a.st ? a.st.s : null;
