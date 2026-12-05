@@ -1374,7 +1374,7 @@ const IN=(()=>{const IX=468,IZ=-372,IY=1400;let D=null,grp=null,on=false,cool=0,
     fas(-4,6,'#3b1f36');box(-3,0,13,5,1.1,14,'#5b2a4f',{top:'#d9d2c5',solid:1});box(-2,1.1,13.3,-.8,1.7,13.8,'#9aa0a6');box(.2,1.1,13.3,1,1.5,13.8,'#2b2b2b');box(-3.5,2.2,15.55,5.5,3.6,15.6,'#1d1b1c');
     fas(8,23,'#1e2f26');box(9,0,13,22,1.1,14,'#2f4a3a',{top:'#b8bcbf',solid:1});for(let x=10;x<22;x+=3)box(x,2.6,13.4,x+1.6,2.7,13.6,'#f0b35a');box(8.5,2.2,15.55,22.5,3.6,15.6,'#1d1b1c');
     // food court tables and chairs
-    for(const[x,z]of[[4,-12],[11,-12],[19,-12],[4,-2],[12,-2],[20,-2],[4,2.5],[12,2.5],[20,2.5],[22,-8],[12,-7.5]]){box(x-.45,.72,z-.45,x+.45,.77,z+.45,'#e8e2d6');box(x-.05,0,z-.05,x+.05,.72,z+.05,'#2b2b2b');
+    for(const[x,z]of[[4,-12],[11,-12],[19,-12],[4,-2],[12,-2],[20,-2],[4,2.5],[12,2.5],[20,2.5],[12,-7.5]]){box(x-.45,.72,z-.45,x+.45,.77,z+.45,'#e8e2d6');box(x-.05,0,z-.05,x+.05,.72,z+.05,'#2b2b2b');
       for(const[a,b]of[[0,-.85],[0,.85],[-.85,0],[.85,0]]){box(x+a-.22,0,z+b-.22,x+a+.22,.45,z+b+.22,'#2b2b2b',{top:'#3a3a3a'});seats.push([IX+x+a,IY,IZ+z+b,Math.atan2(-a,-b),.45])}rect(x-1.05,z-1.05,x+1.05,z+1.05)}
     // lounge: fireplace wall, sofas, armchairs, coffee tables, floor lamps, zebra carpet
     box(-24,0,-11,-23.2,6,-5,'#8c7f6c',{solid:1});box(-23.25,.3,-9.2,-23.1,1.5,-6.8,'#1a1412');fire=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.9),new THREE.MeshBasicMaterial({color:'#ff8a2a'}));fire.rotation.y=Math.PI/2;fire.position.set(-23.05,.8,-8);grp.add(fire);
@@ -1396,7 +1396,7 @@ const IN=(()=>{const IX=468,IZ=-372,IY=1400;let D=null,grp=null,on=false,cool=0,
     win.wrapS=THREE.RepeatWrapping;win.repeat.set(3,1);glass=new THREE.MeshBasicMaterial({map:win});
     plane(20.3,9.4,glass,-12.15,5.3,-15.9);plane(20.3,9.4,glass,12.15,5.3,-15.9);plane(3.4,6.4,glass,0,6.8,-15.9);
     plane(3.2,2.9,new THREE.MeshBasicMaterial({color:'#9fb7c4'}),0,1.45,-15.8);plane(1.5,.38,sign('EXIT','#ff5a3a','#1d1b1c',256),0,3.35,-15.75);
-    plane(16,1.05,sign('CAMPUS STORE','#f1b82d','#1f1a17'),-14,4.45,8.68,Math.PI);plane(10,1.05,sign('COFFEE','#f5e9cf','#3b1f36'),1,4.45,8.68,Math.PI);plane(15,1.05,sign('MARKET','#f5e9cf','#1e2f26'),15.5,4.45,8.68,Math.PI);
+    plane(16,1.05,sign('MIZZOU STORE','#f1b82d','#1f1a17'),-14,4.45,8.68,Math.PI);plane(10,1.05,sign('COFFEE','#f5e9cf','#3b1f36'),1,4.45,8.68,Math.PI);plane(15,1.05,sign('MIZZOU MARKET','#f5e9cf','#1e2f26'),15.5,4.45,8.68,Math.PI);for(const[z0,txt,menu,bg,top]of[[-14.6,'BBQ','BRISKET · PULLED PORK · RIBS','#4a2418','#7a3a22'],[-8.6,'BURGERS','BURGERS · FRIES · SHAKES','#8e2420','#b8322a'],[-2.6,'SUSHI','ROLLS · NIGIRI · BOWLS','#1f2a2a','#c8b48a']]){const z1=z0+5.2,zc=(z0+z1)/2;box(22,0,z0,23,1.1,z1,bg,{top:'#d9d2c5',solid:1});box(20.9,3.7,z0,24,4.6,z1,bg);box(23.9,.3,z0+.2,24,3.5,z1-.2,top);box(23.2,0,z0+.4,23.9,1.6,z0+1.4,'#9aa0a6');plane(5,.85,sign(txt,'#f5e9cf',bg),20.88,4.15,zc,-Math.PI/2);plane(4.4,.9,sign(menu,'#f5e9cf','#1d1b1c',768),23.88,2.6,zc,-Math.PI/2);trig.push([21.2,zc,2.2,'Order '+txt.toLowerCase(),'snack'])}
     plane(8.6,1.2,sign('ESPRESSO · LATTE · TEA · COCOA','#f5e9cf','#1d1b1c',768),1,2.9,15.5,Math.PI);plane(13.6,1.2,sign('GRILL · SALADS · PIZZA · SNACKS','#f5e9cf','#1d1b1c',768),15.5,2.9,15.5,Math.PI);
     plane(12,1.3,sign('STUDENT CENTER','#1d1b1c','#ece2cc',768),23.9,8,-2,-Math.PI/2);
     const zeb=tex(256,256,(x,w,h)=>{x.fillStyle='#e2c98e';x.fillRect(0,0,w,h);x.fillStyle='#17130f';for(let i=-4;i<18;i++){x.beginPath();for(let y=0;y<=h;y+=8){const xx=i*18+Math.sin(y*.05+i)*7+y*.25;x.lineTo(xx,y)}for(let y=h;y>=0;y-=8){const xx=i*18+Math.sin(y*.05+i)*7+y*.25+6+4*Math.sin(y*.09+i*2);x.lineTo(xx,y)}x.fill()}});
@@ -2009,7 +2009,7 @@ function build(D){
     'Lefevre Hall':{col:'#a9513c',roof:'hip',pitch:.7,roofCol:'#4f4a55',face:WC,tower:{w:6,above:12,capH:7,pinn:1}}};
   for(const n of['Mumford Hall','Whitten Hall','Gentry Hall','Stewart Hall','Stephens Hall','Schlundt Hall','Schlundt Annex','Physics Building','Stanley Hall'])SPEC[n]={col:'#cfc5b0',roof:'crenel',win:[9,3.9,2.8],face:WC,pav:{w:.18,d:1.8,parapet:1,stone:'#ddd3bf'}};
   Object.assign(SPEC,{'Hearnes Center':{col:'#d3cab9',win:[7,7,2.4],upper:{from:6.5,d:2.6}},
-    'MU Student Center':{col:'#a85a42',win:[2,4,3.2]},
+    'MU Student Center':{col:'#c8c4ba',win:[1,4.6,3]},
     'Brewer Field House':{col:'#cfc5b0',roof:'crenel',win:[6,4.4,3],face:[467,-200],pav:{w:.16,d:1.8,parapet:1,stone:'#ddd3bf'}},
     'Student Recreation Center':{col:'#cfc5b0',roof:'hip',pitch:.45,roofCol:'#6f7a80',maxRise:4,win:[5,4.2,3]}});
   Object.assign(SPEC,{'Rothwell Gym':{col:'#cfc5b0',roof:'crenel',win:[6,4.4,3],face:[541,-200],tower:{w:6,above:5,capH:0,cap:'flat'},pav:{w:.2,d:1.8,parapet:1,stone:'#ddd3bf'}},
