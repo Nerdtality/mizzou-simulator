@@ -371,6 +371,9 @@ body.tui .hud.bl #help.ctl{display:none}@media (max-width:600px){.hud.bl #help.c
 #mepanel{z-index:8!important}
 #credit a,.legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}.legal.cred{border-top:0!important;padding-top:0!important;margin-top:6px!important}
 body.tui #credit,#credit{display:block!important}@media (max-width:600px),(pointer:coarse){#credit{font-size:9px!important;max-width:60vw;opacity:.8}}
+#tBoard{right:146px;bottom:90px;width:66px;height:50px}#tTrick{display:none;right:166px;bottom:0;width:66px;height:66px;border-radius:50%!important}
+body.skate #tTrick{display:block}#tCtx{font-size:13px!important;line-height:1.05;padding:0 4px!important}body.car #tBoard,body.car #tTrick{display:none}
+body.tui #prompt kbd{display:none}body.tui #prompt{padding:7px 14px}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
@@ -407,7 +410,7 @@ body.tui #credit,#credit{display:block!important}@media (max-width:600px),(point
     <div class="row"><span>Music</span><button id="mus" aria-pressed="true">On</button></div>
     <div class="row"><span>Performance numbers<small>(` key)</small></span><button id="perfb" aria-pressed="false">Show</button></div>
     <button id="q" aria-pressed="true" hidden>Shadows</button><button id="retro" aria-pressed="true" hidden>Retro</button><button id="ink" aria-pressed="true" hidden>Comic</button></div>
-  <div class="panel" data-h="All controls"><div id="keys"><kbd>W A S D</kbd><span>Move</span><kbd>Shift</kbd><span>Run</span><kbd>Space</kbd><span>Jump</span><kbd>F</kbd><span>Tiger / fly</span><kbd>B</kbd><span>Bike</span><kbd>K</kbd><span>Skateboard</span><kbd>C</kbd><span>Car</span><kbd>E</kbd><span>Sit / use / enter</span><kbd>H</kbd><span>Wave</span><kbd>T</kbd><span>Chat (or Tab)</span><kbd>M</kbd><span>Map</span><kbd>V</kbd><span>Camera</span><kbd>1–8</kbd><span class="w">Skate tricks while skating</span></div></div>
+  <div class="panel" data-h="All controls"><div id="keys"><kbd>W A S D</kbd><span>Move</span><kbd>Shift</kbd><span>Run</span><kbd>Space</kbd><span>Jump</span><kbd>F</kbd><span>Tiger / fly</span><kbd>E</kbd><span>Use: enter, sit, ride a bike, drive a car, get off</span><kbd>K</kbd><span>Skateboard on / off</span><kbd>B</kbd><span>Bike on / off (next to a bike)</span><kbd>C</kbd><span>Car on / off (next to a car)</span><kbd>H</kbd><span>Wave</span><kbd>T</kbd><span>Chat (or Tab)</span><kbd>M</kbd><span>Map</span><kbd>V</kbd><span>Camera</span><kbd>1–8</kbd><span class="w">Skate tricks while skating</span></div></div>
   <p class="legal">Mizzou Simulator is an independent fan project. It is not affiliated with, endorsed by or sponsored by the University of Missouri or the University of Missouri System. Building and place names are used only to identify real locations.</p>
   <p class="legal cred">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, licensed under the ODbL. Terrain and building heights: USGS 3D Elevation Program lidar (public domain). Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Loading art: A. Ruger, 1869 bird's-eye view of Columbia, Library of Congress (public domain). 3D engine: three.js (MIT). Fonts: Pixelify Sans, Bangers, Barlow Condensed, Outfit (SIL Open Font License).</p>
 </div>
@@ -425,7 +428,7 @@ body.tui #credit,#credit{display:block!important}@media (max-width:600px),(point
   <button id="lk_done">Done</button></div>
 <div id="tui" hidden><div id="fstick" hidden><i></i></div>
   <div id="ttop"><button id="tChat">Chat</button><button id="tMenu" aria-pressed="false">Menu</button></div>
-  <div id="tact"><button id="tJump">Jump</button><button id="tCtx">Wave</button><button id="tCar">Car</button><button id="tBike">Bike</button><button id="tGas">Gas</button><button id="tBrake">Brake</button></div>
+  <div id="tact"><button id="tJump">Jump</button><button id="tCtx">Wave</button><button id="tCar">Car</button><button id="tBike">Bike</button><button id="tBoard">Board</button><button id="tTrick">Trick</button><button id="tGas">Gas</button><button id="tBrake">Brake</button></div>
   <div id="qp" hidden></div></div>
 <div id="rot" hidden><div><p>Turn your phone sideways for the best view.</p><button id="rotOk">Keep playing</button></div></div>
 <div id="prompt" hidden></div>
@@ -737,7 +740,7 @@ else if(limb>10.5){float G=A*2.;float th=sin(ph);
 else{if(limb>.5&&limb<1.5)transformed=rx(transformed,pv,sw);else if(limb>1.5&&limb<2.5)transformed=rx(transformed,pv,-sw);
  else if(limb>2.5&&limb<3.5)transformed=rx(transformed,pv,-sw*.8);else if(limb>3.5&&limb<4.5)transformed=rx(transformed,pv,sw*.8);
  else if(limb>4.5&&limb<5.5)transformed=rz(transformed,-.01,pv,-sin(ph*2.)*1.05);else if(limb>5.5&&limb<6.5)transformed=rz(transformed,.01,pv,sin(ph*2.)*1.05);
- else if(limb>6.5&&limb<7.5){if(aP.x>6.5){float dz=max(0.,pv-transformed.z);float s2=sin(uTime*1.8+iAnim.x*.07)*.6+sin(uTime*3.3+1.3)*.2+sin(ph*.5)*.3*A;transformed.x+=s2*(dz*.35+dz*dz*.7);transformed.y+=(.12+.08*sin(uTime*1.25))*dz*dz;}else transformed.x+=sin(ph*.5)*.35*(pv-transformed.z)*max(A,.25);}
+ else if(limb>6.5&&limb<7.5){if(aP.x>6.5){float dz=max(0.,pv-transformed.z);float o=iAnim.x*.07;float wv=sin(dz*13.-uTime*3.4+o)*(.10+.16*dz)*(.6+.4*sin(uTime*.7+o))+sin(ph*.5)*.12*A*dz;float sw=sin(uTime*1.3+o)*.18*dz;transformed.x+=wv*min(1.,dz*6.)+sw;transformed.y+=dz*dz*.55+sin(dz*10.-uTime*2.6+o+1.)*.035*min(1.,dz*5.);}else transformed.x+=sin(ph*.5)*.35*(pv-transformed.z)*max(A,.25);}
  else if(limb>7.5&&limb<8.5)transformed=rx(transformed,pv,.6*sin(ph+1.2)*A);
  transformed.y+=abs(cos(ph))*.05*A;}
 float pid=aP.y;if(pid>.5){float bit=mod(floor(fl/exp2(pid-1.)+.001),2.);if(bit<.5)transformed=vec3(0.,.2,0.);}
@@ -826,7 +829,8 @@ function tigerManGeo(){const G=[];const add=(g,slot,limb,pv)=>G.push(part(g,{P:[
    A(BX(.16,.035,.02,0,1.66,.15),7,16);A(BX(.33,.03,.04,0,1.8,0),4,12);for(const s of[-1,1])A(SPH(.05,.6,1,1,s*.155,1.66,0,8,5),4,12);
    A(BX(.34,.42,.17,0,.98,-.24),4,1);A(BX(.24,.06,.3,-.12,1.04,.22),6,2)}
   {const T=(g,pid,limb)=>G.push(part(g,{P:[3,pid,limb||0,0]}));for(const pid of[3,4]){T(cyl(.212,.25,.93,1.44,0,0,12,.78),pid);T(SPH(.236,1,.3,.75,0,1.43,0,12,5),pid)}for(const s of[-1,1]){const L=s<0?0:1;const ax=s*.27;T(SPH(.125,1,.85,1,s*.2,1.38,-.02,8,6),3);T(cyl(.083,.073,1.22,1.43,ax),3,15+L);T(cyl(.08,.074,1.1,1.3,ax),5,15+L);T(cyl(.066,.06,.86,1.14,ax),5,17+L)}T(SPH(.15,1.1,.75,.7,0,1.47,-.15,10,6),5)}
-  {let p=[0,.95,-.13];const N=12;for(let k=0;k<N;k++){const t=k/(N-1);const q=[0,p[1]-.036+t*.1,p[2]-.066];const r0=.06-t*.028,r1=.06-(k+1)/(N-1)*.028;const sl=k>=N-2?7:11;add(rod(p,q,r0,Math.max(.022,r1),7),sl,7,-.12);add(SPH(Math.max(.022,r1)*1.02,1,1,1,q[0],q[1],q[2],7,5),sl,7,-.12);p=q}}
+  {let p=[0,.95,-.13];const N=10;for(let k=0;k<N;k++){const t=k/(N-1);const q=[0,p[1]-.028+t*.07,p[2]-.05];const r0=.058-t*.03,r1=Math.max(.024,.058-(k+1)/(N-1)*.03);const tip=k>=N-2;
+   const m=[q[0],p[1]+(q[1]-p[1])*.62,p[2]+(q[2]-p[2])*.62],rm=r0+(r1-r0)*.62;add(rod(p,m,r0,rm,7),tip?7:11,7,-.12);add(rod(m,q,rm,r1,7),7,7,-.12);add(SPH(r1*1.02,1,1,1,q[0],q[1],q[2],7,5),tip?7:11,7,-.12);p=q}}
   const M=merge2(G,['position','aP']);const ps=M.attributes.position;for(let i=0;i<ps.count;i++){ps.setX(i,ps.getX(i)*1.2);ps.setZ(i,ps.getZ(i)*1.14)}M.computeVertexNormals();return M}
 // biped stripes: bands around the body, pale chest and muzzle come from slot 6
 const TIGER_FRAG2=`if(vS>1.5){vec3 p=vLP;float w=sin(p.x*9.1+p.z*5.3+sin(p.y*7.7)*1.3)*.5+sin(p.x*17.3-p.z*13.1+p.y*5.)*.3+sin((p.x+p.z)*31.+p.y*11.)*.15;float ph=p.y*22.+w*2.4+abs(p.x)*6.+sin(atan(p.x,p.z)*3.+p.y*4.)*.6;float f=abs(fract(ph/6.2832)-.5)*2.;float wid=.2+.09*sin(p.x*23.+p.z*19.+p.y*3.)+.05*sin(p.y*41.+p.x*7.);float brk=smoothstep(-.35,.1,sin(p.x*13.-p.z*11.+p.y*9.+w*3.));float f2=abs(fract(ph/6.2832+.5)-.5)*2.;float fork=(1.-smoothstep(.06,.1,f2))*smoothstep(.55,.8,sin(p.x*29.+p.z*23.-p.y*6.));float st=max((1.-smoothstep(wid*.7,wid,f))*brk,fork)*(1.-step(1.7,vLP.y)*.4);cc=mix(cc,vec3(.05,.04,.04),st);}`;
@@ -1325,8 +1329,8 @@ const IN=(()=>{const IX=468,IZ=-372,IY=1400;let D=null,grp=null,on=false,cool=0,
     if(ME.ride!=='foot'){prompt('');return}
     if(ME.sit){prompt('Stand up','E');return}
     if(life&&life.benches){for(const b of life.benches)if(Math.abs(b[0]-cam.x)<3&&Math.abs(b[2]-cam.z)<3&&Math.hypot(b[0]-cam.x,b[2]-cam.z)<3){prompt('Sit on bench','E');return}}
-    if(life&&life.bikeNear&&life.bikeNear(cam.x,cam.z,3.2)>=0){prompt('Ride bike','B');return}
-    if(typeof PKnear==='function'&&PKnear(cam.x,cam.z,5)){prompt('Drive car','C');return}
+    if(life&&life.bikeNear&&life.bikeNear(cam.x,cam.z,3.2)>=0){prompt('Ride bike','E');return}
+    if(typeof PKnear==='function'&&PKnear(cam.x,cam.z,5)){prompt('Drive car','E');return}
     prompt('')}
   return{get on(){return on},get fy(){return IY},seats,enter,leave,hit,camBlock,use,tick}})();
 
@@ -1558,12 +1562,12 @@ const START=(()=>{let el=null,on=false;
 const CTRL=(()=>{let el=null,last='',t=0;
   const SETS={
     fly:[['W A S D','Fly'],['Space','Up'],['Q','Down'],['Shift','Faster'],['F','Land as tiger'],['M','Map']],
-    foot:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Use / sit'],['B','Bike'],['K','Skateboard'],['C','Car'],['H','Wave'],['T','Chat'],['M','Map'],['F','Fly']],
+    foot:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Use / ride / drive / sit'],['K','Skateboard'],['H','Wave'],['T','Chat'],['M','Map'],['F','Fly']],
     inside:[['W A S D','Walk'],['Shift','Run'],['E','Use / sit'],['H','Wave'],['T','Chat'],['M','Map']],
     sit:[['E','Stand up'],['W A S D','Get up and walk'],['H','Wave'],['T','Chat']],
-    bike:[['W','Pedal'],['S','Brake'],['A D','Steer'],['Shift','Sprint'],['Space','Bunny hop'],['B','Get off'],['M','Map']],
-    skate:[['W','Push'],['S','Foot brake'],['A D','Steer'],['Shift','Push harder'],['Space','Ollie'],['1','Kickflip'],['2','Heelflip'],['3','Shove-it'],['4','360 flip'],['5','Manual'],['6','Grind'],['7','Varial'],['8','Boneless'],['K','Get off']],
-    car:[['W','Gas'],['S','Brake / reverse'],['A D','Steer'],['C','Get out'],['M','Map']]};
+    bike:[['W','Pedal'],['S','Brake'],['A D','Steer'],['Shift','Sprint'],['Space','Bunny hop'],['E','Get off'],['M','Map']],
+    skate:[['W','Push'],['S','Foot brake'],['A D','Steer'],['Shift','Push harder'],['Space','Ollie'],['1','Kickflip'],['2','Heelflip'],['3','Shove-it'],['4','360 flip'],['5','Manual'],['6','Grind'],['7','Varial'],['8','Boneless'],['E','Get off']],
+    car:[['W','Gas'],['S','Brake / reverse'],['A D','Steer'],['E','Get out'],['M','Map']]};
   function state(){if(mode!=='walk')return'fly';if(ME.sit)return'sit';if(IN.on)return'inside';return SETS[ME.ride]?ME.ride:'foot'}
   function tick(dt){t-=dt;if(t>0)return;t=.2;if(!el){el=document.getElementById('help');if(!el)return;el.classList.add('ctl')}const k=state();if(k===last)return;last=k;
     el.textContent='';for(const[a,b]of SETS[k]){const s=document.createElement('span');const kb=document.createElement('kbd');kb.textContent=a;s.appendChild(kb);s.appendChild(document.createTextNode(b));el.appendChild(s)}}
@@ -2735,7 +2739,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.target.tagName=
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('keydown',e=>{const tn=e.target.tagName;if(tn==='INPUT'||tn==='SELECT'||e.repeat)return;const c=e.code;
   if(c==='KeyT'||c==='Enter'||c==='Tab'){e.preventDefault();openChat();return}if(c==='KeyM'){MAPHUD.toggle();return}if(c==='Escape'){if(MAPHUD.on)MAPHUD.toggle(false);$('mepanel').hidden=true}
-  if(mode!=='walk')return;if(c==='KeyB')setRide(ME.ride==='bike'?'foot':'bike');else if(c==='KeyK')setRide(ME.ride==='skate'?'foot':'skate');else if(c==='KeyC')setRide(ME.ride==='car'?'foot':'car');else if(c==='KeyE'){if(!IN.use()&&!IN.on)toggleSit()}else if(c==='KeyH')wave()});
+  if(mode!=='walk')return;if(c==='KeyB')setRide(ME.ride==='bike'?'foot':'bike');else if(c==='KeyK')setRide(ME.ride==='skate'?'foot':'skate');else if(c==='KeyC')setRide(ME.ride==='car'?'foot':'car');else if(c==='KeyE'){useE()}else if(c==='KeyH')wave()});
 function openChat(){const i=$('chatin');$('chatwrap').hidden=false;i.hidden=false;i.focus()}
 function closeChat(){const i=$('chatin');if(i.hidden)return;i.hidden=true;$('chatwrap').hidden=true;i.blur();canvas.focus()}
 $('chatin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'||e.key==='Tab'){e.preventDefault();closeChat();return}if(e.key!=='Enter')return;const m=clean(e.target.value).trim();e.target.value='';closeChat();if(!m)return;
@@ -2767,7 +2771,7 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();if(mode==='fly'){const f=
    chat with a keyboard option, and a menu for the settings panels. While the on-screen keyboard is open the tiger stops. ---------- */
 let joy={x:0,y:0,id:null};let vUp=0;
 const TCTL={pedal:0,gas:false,brake:false,hb:false,sprint:false,kb:false,lookT:0};
-const TUI={on:false,locked:false,rotOff:false,menu:false};
+const TUI={on:false,locked:false,rotOff:false,menu:false};window.__TC=()=>({joy,TCTL,TUI});
 if(TOUCH)$('help').hidden=true;
 {const fst=$('fstick'),fk=fst.firstElementChild,JR=56;let jc=[0,0];
  const endJoy=()=>{joy.x=joy.y=0;joy.id=null;TCTL.sprint=false;fst.hidden=true;fk.style.transform=''};
@@ -2780,13 +2784,17 @@ if(TOUCH)$('help').hidden=true;
  const hold=(id,on,off)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('dn');on()});
    const f=()=>{if(!b.classList.contains('dn'))return;b.classList.remove('dn');if(off)off()};b.addEventListener('pointerup',f);b.addEventListener('pointercancel',f);b.addEventListener('contextmenu',e=>e.preventDefault())};
  const benchNear=()=>{if(!life||!life.benches)return false;for(const b of life.benches)if(Math.abs(b[0]-cam.x)<3&&Math.abs(b[2]-cam.z)<3&&Math.hypot(b[0]-cam.x,b[2]-cam.z)<3)return true;return false};
- const ctxKind=()=>mode!=='walk'?'':ME.ride==='car'?'exit':ME.sit?'stand':ME.ride==='foot'&&benchNear()?'sit':'wave';const CTXL={exit:'Exit',stand:'Stand',sit:'Sit',wave:'Wave'};
- const sync=()=>{const car=mode==='walk'&&ME.ride==='car';const B=document.body.classList;B.toggle('car',car);B.toggle('fly',mode!=='walk');const k=ctxKind();if(k)$('tCtx').textContent=CTXL[k];
-   $('tJump').textContent=car?'Handbrake':'Jump';$('tBike').textContent={foot:'Bike',bike:'Board',skate:'Walk',car:'Bike'}[ME.ride];if(!car&&(TCTL.gas||TCTL.brake||TCTL.hb)){TCTL.gas=TCTL.brake=TCTL.hb=false}pd()};
+ const pr=()=>{const p=$('prompt');return p&&!p.hidden&&p.lastChild?p.lastChild.textContent:''};
+ const ctxKind=()=>mode!=='walk'?'':ME.ride!=='foot'?'off':pr()?'use':'wave';const ctxLabel=k=>k==='off'?(ME.ride==='car'?'Get out':'Get off'):k==='use'?pr().split(' ').slice(0,2).join(' ').replace(/ (on|up|car|bike|MU)$/,''):'Wave';
+ const sync=()=>{const car=mode==='walk'&&ME.ride==='car';const B=document.body.classList;B.toggle('car',car);B.toggle('fly',mode!=='walk');const k=ctxKind();if(k){const l=ctxLabel(k);if($('tCtx').textContent!==l)$('tCtx').textContent=l}B.toggle('skate',mode==='walk'&&ME.ride==='skate');
+   for(const[id,r]of[['tBike','bike'],['tBoard','skate'],['tCar','car']])$(id).setAttribute('aria-pressed',ME.ride===r);
+   $('tJump').textContent=car?'Handbrake':'Jump';if(!car&&(TCTL.gas||TCTL.brake||TCTL.hb)){TCTL.gas=TCTL.brake=TCTL.hb=false}pd()};
  hold('tJump',()=>{if(mode==='walk'&&ME.ride==='car')TCTL.hb=true;else ME.jq=true},()=>{TCTL.hb=false});
  hold('tGas',()=>{TCTL.gas=true;pd()},()=>{TCTL.gas=false;pd()});hold('tBrake',()=>{TCTL.brake=true;pd()},()=>{TCTL.brake=false;pd()});
- hold('tCtx',()=>{const k=ctxKind();if(k==='exit')setRide('foot');else if(k==='stand'||k==='sit')toggleSit();else if(k==='wave')wave();sync()});
- hold('tCar',()=>{setRide(ME.ride==='car'?'foot':'car');sync()});hold('tBike',()=>{setRide({foot:'bike',bike:'skate',skate:'foot',car:'bike'}[ME.ride]);sync()});
+ hold('tCtx',()=>{const k=ctxKind();if(k==='off'||k==='use')useE();else if(k==='wave')wave();sync()});
+ hold('tCar',()=>{setRide(ME.ride==='car'?'foot':'car');sync()});hold('tBike',()=>{setRide(ME.ride==='bike'?'foot':'bike');sync()});hold('tBoard',()=>{setRide(ME.ride==='skate'?'foot':'skate');sync()});
+ {const TK=['Digit1','Digit2','Digit3','Digit4','Digit7','Digit8'];let ti=0;hold('tTrick',()=>{SK.key(TK[ti++%TK.length])})}
+ setInterval(()=>{if(TUI.on)sync()},250);
  // quick phrases (uint8 id on the wire); the keyboard option is hidden while driving
  const qp=$('qp');QP.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{sendChat(t,i);qp.hidden=true;canvas.focus()};qp.appendChild(b)});
  for(const[t,f,id]of[['Keyboard…',()=>{qp.hidden=true;openChat()},'qpKb'],['Close',()=>{qp.hidden=true}]]){const b=document.createElement('button');b.textContent=t;b.onclick=f;if(id)b.id=id;qp.appendChild(b)}
@@ -2830,10 +2838,14 @@ function drive(dt,fwd,side,fast){const C=ME.car;const mx=fast?24:15;
   if(Math.abs(C.v)>1&&!drag&&performance.now()-TCTL.lookT>2000){const ty=C.yaw+(C.v<0?0:Math.PI);cam.yaw+=Math.atan2(Math.sin(ty-cam.yaw),Math.cos(ty-cam.yaw))*Math.min(1,dt*2.2)}
   cam.pitch=Math.max(-1.1,Math.min(.45,cam.pitch));cam.x=Math.max(-1300,Math.min(1580,cam.x));cam.z=Math.max(-1745,Math.min(1450,cam.z))}
 function setRide(r){if(mode!=='walk')return;if(IN.on&&r!=='foot'){toast('Not indoors. Head outside first.');return}if(typeof SK!=='undefined')SK.reset();if(ME.sit)standUp();const was=ME.ride;if(r===was)return;if(r==='bike'){const i=life&&life.bikeNear?life.bikeNear(cam.x,cam.z,3.2):-1;if(i<0){toast('Find a bike first: red squares on the map show where bikes are parked.');return}life.bikeTake(i)}if(was==='bike'&&life&&life.bikeDrop){const sx=Math.cos(life.tigerYaw),sz=-Math.sin(life.tigerYaw);life.bikeDrop(cam.x+sx*.7,cam.z+sz*.7,life.tigerYaw)}
-  if(r==='car'){const pc=PKnear(cam.x,cam.z,5);if(!pc){toast('Find a parked car first: walk up to one in a parking lot and press C.');return}PKtake(pc);ME.car.pc=pc;ME.car.col=pc[7];cam.x=pc[0];cam.z=pc[2]}
+  if(r==='car'){const pc=PKnear(cam.x,cam.z,5);if(!pc){toast('Find a parked car first: walk up to one in a parking lot and press E.');return}PKtake(pc);ME.car.pc=pc;ME.car.col=pc[7];cam.x=pc[0];cam.z=pc[2]}
   if(was==='car'&&r!=='car'){if(ME.car.pc){PKdrop(ME.car.pc,cam.x,cam.z,ME.car.yaw);ME.car.pc=null}const sx=Math.cos(ME.car.yaw),sz=-Math.sin(ME.car.yaw);for(const d of[2.4,-2.4,3.5,-3.5]){if(!blocked(cam.x+sx*d,cam.z+sz*d,undefined,.75)){cam.x+=sx*d;cam.z+=sz*d;break}}if(life)life.tigerYaw=ME.car.yaw}
   if(r==='car'){ME.car.yaw=ME.car.pc[3]+Math.PI/2;ME.car.v=0;ME.car.hold=0}
-  ME.ride=r;ME.jy=0;ME.jv=0;RIDE.start();const nm={foot:'On foot',bike:'Riding a bike',skate:'Skateboarding',car:'Driving'}[r];toast(nm+(r==='foot'?'':' · press '+{bike:'B',skate:'K',car:'C'}[r]+' to get off'))}
+  ME.ride=r;ME.jy=0;ME.jv=0;RIDE.start();const nm={foot:'On foot',bike:'Riding a bike',skate:'Skateboarding',car:'Driving'}[r];toast(nm+(r==='foot'?'':TUI.on?' · tap Get off to stop':' · press E to get off'))}
+/* v23: E does whatever the on-screen prompt says, in the same order the prompt checks: get off, enter/indoor use, stand, bench, bike, car */
+function useE(){if(mode!=='walk')return;if(ME.ride!=='foot'){setRide('foot');return}if(IN.use()||IN.on)return;if(ME.sit){toggleSit();return}
+  if(life&&life.benches&&life.benches.some(b=>Math.hypot(b[0]-cam.x,b[2]-cam.z)<3)){toggleSit();return}
+  if(life&&life.bikeNear&&life.bikeNear(cam.x,cam.z,3.2)>=0){setRide('bike');return}if(PKnear(cam.x,cam.z,5)){setRide('car');return}toggleSit()}
 function toggleSit(){if(ME.sit){standUp();return}if(!life||ME.ride!=='foot')return;let best=null,bd=3;for(const b of life.benches){const d=Math.hypot(b[0]-cam.x,b[2]-cam.z);if(d<bd){bd=d;best=b}}
   if(!best){toast('No bench nearby. Walk up to one and press E.');return}ME.sit={x:best[0],z:best[2],yaw:best[3]};cam.x=best[0]-Math.sin(best[3])*.02;cam.z=best[2]-Math.cos(best[3])*.02;cam.vx=cam.vz=0;ME.jy=0}
 function standUp(){const s=ME.sit;if(!s)return;ME.sit=null;cam.x=s.x+Math.sin(s.yaw)*1.65;cam.z=s.z+Math.cos(s.yaw)*1.65}
