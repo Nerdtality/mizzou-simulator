@@ -1464,13 +1464,14 @@ const GHX=(()=>{
     if(best.v1-best.v0>best.u1-best.u0){const{c,s,u0,u1,v0,v1}=best;best={c:-s,s:c,u0:v0,u1:v1,v0:-u1,v1:-u0}}return best}
   const inside=(pts,x,z)=>{let r=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])r=!r}return r};
   let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
-  function add(pts,b,sgn,cx,cz,area){const[kind,label]=b._gh;const g0=b.g;const o=obb(pts);const{c,s}=o;
+  function add(pts,b,sgn,cx,cz,area){const[kind,label]=b._gh;const SE=label==='Sears Plant Growth Facility',gB=b.g,g0=gB+(SE?4.2:0);let o=obb(pts);
+    if(SE)o=o.c>0?{c:-o.s,s:o.c,u0:o.v0,u1:o.v1,v0:-o.u1,v1:-o.u0}:{c:o.s,s:-o.c,u0:-o.v1,u1:-o.v0,v0:o.u0,v1:o.u1};const{c,s}=o;const BRK=col('#9a5440');
     const Wd=o.v1-o.v0,Ld=o.u1-o.u0;const ns=Math.max(1,Math.round(Wd/6.4)),nb=Math.max(1,Math.round(Ld/3));const SW=Wd/ns,BL=Ld/nb;
     const E=g0+3.4,R=E+Math.min(2.1,SW*.32);const Wp=(u,v,y)=>[u*c-v*s,y,u*s+v*c];
     const inc=[];for(let i=0;i<nb;i++){inc.push([]);for(let j=0;j<ns;j++){const u=o.u0+(i+.5)*BL,v=o.v0+(j+.5)*SW;const p=Wp(u,v,0);inc[i].push(inside(pts,p[0],p[2]))}}
     const I=(i,j)=>i>=0&&j>=0&&i<nb&&j<ns&&inc[i][j];const bot=g0-.6,kn=g0+.7;
     for(let i=0;i<nb;i++)for(let j=0;j<ns;j++){if(!inc[i][j])continue;
-      const ua=o.u0+i*BL,ub=ua+BL,va=o.v0+j*SW,vb=va+SW,vm=(va+vb)/2;
+      const ua=o.u0+i*BL,ub=ua+BL,va=o.v0+j*SW,vb=va+SW,vm=(va+vb)/2;if(SE){const m=Wp((ua+ub)/2,vm,0);box(OP,m[0],gB-.6,m[2],BL+.02,g0-gB+.6,SW+.02,c,s,BRK)}
       // glass roof, rafters, ridge, gutters
       pushQuad({p:GL.rp},Wp(ua,va,E),Wp(ub,va,E),Wp(ub,vm,R),Wp(ua,vm,R));pushQuad({p:GL.rp},Wp(ua,vm,R),Wp(ub,vm,R),Wp(ub,vb,E),Wp(ua,vb,E));
       for(const u of(I(i+1,j)?[ua]:[ua,ub])){beam(FR,Wp(u,va,E),Wp(u,vm,R),.09,W_);beam(FR,Wp(u,vm,R),Wp(u,vb,E),.09,W_)}
@@ -1506,7 +1507,7 @@ const GHX=(()=>{
         else{{const m=Wp((ua+ub)/2,vc,0);box(OP,m[0],g0,m[2],BL,.22,bw,c,s,SOIL)}
           for(let u=ua+.6;u<ub;u+=1.5){const p=Wp(u+rnd()*.4,vc+(rnd()-.5)*Math.max(0,bw-1),g0+.22);const r=rnd();
             (r<.3?INST.palm:r<.62?INST.banana:INST.bush).push([p[0],p[1],p[2],rnd()*6.28,.75+rnd()*.5])}}}}
-    const rec={pts,y0:g0,y1:R,name:label,cx,cz,area,sgn,k:'greenhouse',g0,wallTop:E,isBrick:false,hole:undefined,solid:true,gh:kind};return rec}
+    const rec={pts,y0:gB,y1:R,name:label,cx,cz,area,sgn,k:'greenhouse',g0,wallTop:E,isBrick:false,hole:undefined,solid:true,gh:kind};return rec}
   // ---- plant shapes (vertex coloured, built at the origin, 1 = full size)
   function plantGeo(kind){const A={p:[],c:[]};const leaf=(x,y,z,ang,len,w,droop,cl)=>{const dx=Math.cos(ang),dz=Math.sin(ang);const tip=[x+dx*len,y+droop,z+dz*len],mid=[x+dx*len*.5,y+droop*.2+.05,z+dz*len*.5];
       const px=-dz*w/2,pz=dx*w/2;pushTri(A,[x,y,z],[mid[0]+px,mid[1],mid[2]+pz],tip,cl);pushTri(A,[x,y,z],tip,[mid[0]-px,mid[1],mid[2]-pz],cl)};
@@ -1677,8 +1678,11 @@ const SITE23=(()=>{const parts={},plants=[];let roadDist=null,inside=null;
   // Paquin Tower: cream window band in the middle of the two long faces, solid red-brick end bays and end walls
   function paquin(r){const B='#8e4636';for(const w of wallsOf(r)){if(w.L<4)continue;const H=r.wallTop-r.g0+.3,long=w.L>30;
       if(!long){const c=at(w,w.L/2,.09);put(B,c[0],r.g0,c[1],w.L+.2,H,.1,w.ry)}else for(const t of[w.L*.13,w.L*.87]){const c=at(w,t,.09);put(B,c[0],r.g0,c[1],w.L*.26+.2,H,.1,w.ry)}}}
+  function tucker(r){const B='#c9a66a',G='#2b3035';let z0=1e9,z1=-1e9;for(const p of r.pts){z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}const H=r.wallTop-r.g0+.3;
+    for(const w of wallsOf(r)){const mz=(w.a[1]+w.b[1])/2;if(Math.min(mz-z0,z1-mz)>11)continue;const c=at(w,w.L/2,.09);put(B,c[0],r.g0,c[1],w.L+.2,H,.1,w.ry);
+      if(w.L>20&&Math.abs(w.nz)>.8)for(const t of[.3,.7])for(let y=r.g0+1.3;y+1.8<r.wallTop-.5;y+=3.8){const q=at(w,w.L*t,.15);put(G,q[0],y,q[1],1.1,1.7,.06,w.ry)}}}
   function build(buildings,areas,rd,ins){roadDist=rd;inside=ins;
-    for(const r of buildings){if(r.name==='Life Science Service Building')service(r);if(r.name==='Paquin Tower')paquin(r);if(r.name==="Domino's")storefront(r,'#c8202e','#f2f0ea');if(r.name==='Chipotle')storefront(r,'#3b2a22','#5a2d22')}
+    for(const r of buildings){if(r.name==='Life Science Service Building')service(r);if(r.name==='Paquin Tower')paquin(r);if(r.name==='Tucker Hall'&&r.wallTop-r.g0>9)tucker(r);if(r.name==="Domino's")storefront(r,'#c8202e','#f2f0ea');if(r.name==='Chipotle')storefront(r,'#3b2a22','#5a2d22')}
     for(const a of areas){const c=cen(a.pts);if(a.c==='garden'&&Math.hypot(c[0]-GARDEN[0],c[1]-GARDEN[1])<15)garden(a);if(a._park23)park(a)}
     const box=new THREE.BoxGeometry(1,1,1);const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),S=new THREE.Vector3();let n=0;
     for(const col in parts){const L=parts[col];const im=new THREE.InstancedMesh(box,new THREE.MeshStandardMaterial({color:col,roughness:.85}),L.length);
@@ -2001,7 +2005,7 @@ function build(D){
     let pts=dec(b.p);if(pts.length<3)continue;let ar=0;for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];ar+=a[0]*c[1]-c[0]*a[1]}
     const sgn=Math.sign(ar)||1;const area=Math.abs(ar)/2;bSeed++;
     let cx=0,cz=0;for(const p of pts){cx+=p[0];cz+=p[1]}cx/=pts.length;cz/=pts.length;
-    let h=b.h;const name=b.name||'';if(name==="Domino's")h=4.6;if(name==='Chipotle')h=4.8;if(b.hole)h=Math.min(h,22);
+    let h=b.h;const name=b.name||'';if(name==="Domino's")h=4.6;if(name==='Chipotle')h=4.8;if(name==='Memorial Union South')h=16.6;if(b.hole)h=Math.min(h,22);
     if(GHX.is(b)){const rec=GHX.add(pts,b,sgn,cx,cz,area);buildings.push(rec);named.push(rec);{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[x,z]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
       for(let i=Math.floor(x0/CELL);i<=Math.floor(x1/CELL);i++)for(let j=Math.floor(z0/CELL);j<=Math.floor(z1/CELL);j++){const kk=i+','+j;if(!cellIdx.has(kk))cellIdx.set(kk,[]);cellIdx.get(kk).push(rec)}}continue}if(name==='Memorial Union Tower')h=36; // guess: tower height from published 141 ft
     let SP=SPEC[name];if(!SP&&/\b(Alpha|Beta|Gamma|Delta|Epsilon|Zeta|Theta|Kappa|Lambda|Sigma|Tau|Phi|Chi|Omega|Acacia|Pi|Psi)\b/.test(name)&&!/Annex/.test(name)){let hv=0;for(const ch of name)hv=(hv*31+ch.charCodeAt(0))>>>0;const v=hv%5;
