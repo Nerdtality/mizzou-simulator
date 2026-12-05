@@ -1399,7 +1399,7 @@ window.__RIDE=RIDE;
 const GHX=(()=>{
   const GL={rp:[],wp:[]},FR={p:[],c:[]},OP={p:[],c:[]},INST={corn:[],palm:[],banana:[],bush:[],arab:[]},TRAYS=[],LAMPS=[],FANS=[];let built=false,fanMesh=null,lampMat=null,fanT=0;
   const kindOf=b=>{const n=b.name||'';
-    if(n==='Tucker Hall'&&b.h<9)return['corn','Tucker Hall Greenhouse'];
+    if(n==='Tucker Hall'&&b.h<9)return['mix','Tucker Hall Greenhouse'];
     if(n==='Sears Greenhouse')return['corn','Sears Plant Growth Facility'];
     if(n==='East Campus Plant Growth Facility')return['trop',n];
     if(b.t==='greenhouse'){const x=b.p[0]/2;return x>1000?['arab','Ashland Road Greenhouse'+(/^\d/.test(n)?' '+n:'')]:['trop',n||'Greenhouse']}
@@ -1458,6 +1458,9 @@ const GHX=(()=>{
       for(const half of[.25,.75]){const vc=va+SW*half,bw=SW/2-.9;if(bw<.5)continue;
         if(kind==='corn'){{const m=Wp((ua+ub)/2,vc,0);box(OP,m[0],g0,m[2],BL,.28,bw,c,s,SOIL)}
           for(let u=ua+.3;u<ub;u+=.55)for(let vv=-bw/2+.3;vv<=bw/2-.25;vv+=.62){const p=Wp(u+rnd()*.12,vc+vv+rnd()*.1,g0+.28);INST.corn.push([p[0],p[1],p[2],rnd()*6.28,.85+rnd()*.3])}}
+        else if(kind==='mix'){const m=Wp((ua+ub)/2,vc,0);box(OP,m[0],g0+.82,m[2],BL-.05,.06,bw,c,s,BENCH);
+          for(const k of[-.42,.42]){const l=Wp((ua+ub)/2+k*BL,vc,0);box(OP,l[0],g0,l[2],.06,.82,bw-.2,c,s,BENCH)}
+          for(let u=ua+.5;u<ub;u+=1.05){const p=Wp(u+rnd()*.2,vc+(rnd()-.5)*Math.max(0,bw-.5),g0+.88);const r=rnd();(r<.18?INST.palm:r<.3?INST.banana:INST.bush).push([p[0],p[1],p[2],rnd()*6.28,r<.3?.32+rnd()*.15:.42+rnd()*.22])}}
         else if(kind==='arab'){const m=Wp((ua+ub)/2,vc,0);box(OP,m[0],g0+.82,m[2],BL-.05,.06,bw,c,s,BENCH);
           for(const k of[-.42,.42]){const l=Wp((ua+ub)/2+k*BL,vc,0);box(OP,l[0],g0,l[2],.06,.82,bw-.2,c,s,BENCH)}
           TRAYS.push([m[0],g0+.9,m[2],BL-.2,bw-.15,Math.atan2(s,c)]);
@@ -1482,8 +1485,8 @@ const GHX=(()=>{
     for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle='#24201d';x.fillRect(i*8,j*8,8,1);x.fillRect(i*8,j*8,1,8);const g=['#4f7f34','#5d8f3a','#466f2e'][(i*7+j*3)%3];x.fillStyle=g;x.fillRect(i*8+2,j*8+3,4,2);x.fillRect(i*8+3,j*8+2,2,4);if((i+j)%5===0){x.fillStyle='#f3f2ea';x.fillRect(i*8+4,j*8+4,1,1)}}
     const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
   function finish(){built=true;if(!GL.rp.length)return;
-    const glassR=new THREE.MeshStandardMaterial({color:0xdbecee,roughness:.15,metalness:0,transparent:true,opacity:.24,side:THREE.DoubleSide,depthWrite:false});
-    const glassW=new THREE.MeshStandardMaterial({color:0xd3e8ea,roughness:.1,metalness:0,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false});
+    const glassR=new THREE.MeshStandardMaterial({color:0xdbecee,roughness:.15,metalness:0,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false});
+    const glassW=new THREE.MeshStandardMaterial({color:0xd3e8ea,roughness:.1,metalness:0,transparent:true,opacity:.08,side:THREE.DoubleSide,depthWrite:false});
     for(const[a,m]of[[GL.rp,glassR],[GL.wp,glassW]]){const me=new THREE.Mesh(geoOf({p:a}),m);me.renderOrder=2;scene.add(me)}
     const fr=new THREE.Mesh(geoOf(FR),new THREE.MeshLambertMaterial({vertexColors:true}));fr.castShadow=true;fr.receiveShadow=true;scene.add(fr);
     const op=new THREE.Mesh(geoOf(OP),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));op.receiveShadow=true;op.castShadow=true;scene.add(op);
@@ -1584,6 +1587,62 @@ const THEME=(()=>{let t=0;const root=document.documentElement.style;
     document.body.classList.toggle('night',l>.5)}
   return{tick}})();
 
+/* ---------- v23: site details from the owner's notes around Tucker / Sears / Bond.
+   Life Science Service Building: a low maintenance building with roll-up garage doors, a personnel door, two small windows,
+   ground condensers and rooftop units. Children's Garden (corner between the Sears greenhouse and Chemistry): raised beds with plants.
+   The lot between the Sears greenhouse and Stanley Hall is a fenced park (black picket fence with a gate, grass, benches). ---------- */
+const SITE23=(()=>{const parts={},plants=[];let roadDist=null,inside=null;
+  const put=(col,x,y,z,sx,sy,sz,ry)=>{(parts[col]=parts[col]||[]).push([x,y,z,sx,sy,sz,ry||0])};
+  const cen=p=>{let x=0,z=0;for(const q of p){x+=q[0];z+=q[1]}return[x/p.length,z/p.length]};
+  const PARK=[674,-578],GARDEN=[759,-543];
+  // ground colour: the fenced park reads as grass, not a sandy playground
+  function fix(areas){for(const a of areas){const c=cen(a.pts);if(a.c==='playground'&&Math.hypot(c[0]-PARK[0],c[1]-PARK[1])<20){a.c='park';a._park23=1}}}
+  function wallsOf(r){const o=[];const p=r.pts;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.5)continue;
+      const dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L;o.push({a,b,L,dx,dz,nx:dz*r.sgn,nz:-dx*r.sgn,ry:Math.atan2(-dz,dx)})}return o}
+  const at=(w,t,off)=>[w.a[0]+w.dx*t+w.nx*off,w.a[1]+w.dz*t+w.nz*off];
+  function service(r){const H=r.wallTop-r.g0,g=r.g0;const W=wallsOf(r).filter(w=>w.L>6);if(!W.length)return;
+    const score=w=>{const m=at(w,w.L/2,6);return roadDist(m[0],m[1])-w.L*.05};W.sort((p,q)=>score(p)-score(q));const st=W[0];
+    // two roll-up doors with ribs, a concrete apron, a steel personnel door and two small windows
+    const dh=Math.min(3.1,H-.45),dw=3.6;
+    for(const t of[.3,.58]){const c=at(st,st.L*t,.07);put('#9ea4a6',c[0],g,c[1],dw,dh,.14,st.ry);
+      for(let k=1;k<8;k++){const y=g+dh*k/8;put('#7d8386',c[0],y-.02,c[1],dw-.1,.04,.18,st.ry)}
+      put('#55595c',at(st,st.L*t,.09)[0],g+dh,at(st,st.L*t,.09)[1],dw+.3,.22,.2,st.ry);
+      const ap=at(st,st.L*t,2.4);put('#a9a59c',ap[0],groundAt(ap[0],ap[1])-.02,ap[1],dw+.8,.07,4.6,st.ry)}
+    {const c=at(st,st.L*.82,.07);put('#5e6a72',c[0],g,c[1],1,2.2,.12,st.ry);put('#2b2f33',at(st,st.L*.82+.35,.12)[0],g+1,at(st,st.L*.82+.35,.12)[1],.08,.08,.1,st.ry)}
+    for(const t of[.12,.9]){const c=at(st,st.L*t,.06);put('#2d3a44',c[0],g+1.5,c[1],1.1,.8,.1,st.ry);put('#c9c6bd',c[0],g+1.45,c[1],1.3,.08,.18,st.ry)}
+    // ground condensers on a pad along the wall facing away from the street, rooftop units on top
+    const back=W.find(w=>w!==st&&w.nx*st.nx+w.nz*st.nz<-.5)||W[1]||st;
+    {const n=Math.max(2,Math.min(5,Math.floor(back.L/3.2)));const pad=at(back,back.L/2,1.4);put('#a9a59c',pad[0],groundAt(pad[0],pad[1])-.02,pad[1],Math.min(back.L-1,n*2.2+.6),.12,2,back.ry);
+      for(let i=0;i<n;i++){const c=at(back,back.L/2+(i-(n-1)/2)*2.2,1.4);const y=groundAt(c[0],c[1])+.1;put('#c8cbc8',c[0],y,c[1],1.15,1.1,1.15,back.ry);put('#34383b',c[0],y+1.1,c[1],.85,.03,.85,back.ry);OBST.add(c[0],c[1],.8,1.2,y)}}
+    {const [cx,cz]=[r.cx,r.cz];for(let i=0;i<3;i++){const c=[cx+st.dx*(i-1)*7,cz+st.dz*(i-1)*7];put('#b9bcbb',c[0],r.wallTop,c[1],2.4,1.3,1.8,st.ry);put('#3a3e41',c[0],r.wallTop+1.3,c[1],1,.04,1,st.ry)}}}
+  function garden(a){const c=cen(a.pts);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of a.pts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}
+    const FL=['#d9534f','#f0c419','#e57ab8','#f5f0e6','#9b6fd1','#f28a2e'],GR=['#4f7d2f','#5f8f36','#6c9a3c','#3f6b2a'];
+    for(let x=x0+1.6;x<x1-1;x+=2.6)for(let z=z0+1.4;z<z1-1;z+=4.2){if(!inside(a.pts,x,z)||!inside(a.pts,x+1.2,z+1.6))continue;const y=groundAt(x,z);
+      put('#8a6a48',x,y,z+1.2,1.2,.42,3,0);put('#5b4433',x,y+.42,z+1.2,1.05,.02,2.85,0);OBST.add(x,z+1.2,.7,.45,y);
+      for(let k=0;k<6;k++){const pz=z+.2+k*.42+Math.random()*.1,px=x+(Math.random()-.5)*.7;const fl=Math.random()<.45;plants.push([px,y+.47,pz,.18+Math.random()*.16,fl?FL[(Math.random()*FL.length)|0]:GR[(Math.random()*GR.length)|0]])}}
+    // a path bench at the corner
+    put('#7a5a3c',c[0],groundAt(c[0],c[1])+.42,c[1]-(z1-z0)/2+.8,1.8,.06,.45,0)}
+  function park(a){const p=a.pts;const g=q=>groundAt(q[0],q[1]);let gate=-1,gd=1e9;
+    for(let i=0;i<p.length;i++){const A=p[i],B=p[(i+1)%p.length];const m=[(A[0]+B[0])/2,(A[1]+B[1])/2];const d=roadDist(m[0],m[1],1);if(d<gd&&Math.hypot(B[0]-A[0],B[1]-A[1])>4){gd=d;gate=i}}
+    for(let i=0;i<p.length;i++){const A=p[i],B=p[(i+1)%p.length];const L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<.3)continue;const dx=(B[0]-A[0])/L,dz=(B[1]-A[1])/L,ry=Math.atan2(-dz,dx);
+      const g0=i===gate?L/2-.8:-1,g1=i===gate?L/2+.8:-1;
+      for(let t=0;t<=L;t+=.14){if(t>g0&&t<g1)continue;const x=A[0]+dx*t,z=A[1]+dz*t,y=groundAt(x,z);const post=Math.abs(t/2.4-Math.round(t/2.4))*2.4<.07;
+        put('#1f2326',x,y,z,post?.07:.025,post?1.55:1.4,post?.07:.025,ry)}
+      for(let s=0;s<L;s+=2.4){const e=Math.min(L,s+2.4);for(const yy of[.18,1.25]){let a0=s,a1=e;if(i===gate&&a1>g0&&a0<g1){if(a0<g0){const m=(a0+g0)/2,x=A[0]+dx*m,z=A[1]+dz*m;put('#1f2326',x,groundAt(x,z)+yy,z,g0-a0,.04,.04,ry)}if(a1>g1){const m=(g1+a1)/2,x=A[0]+dx*m,z=A[1]+dz*m;put('#1f2326',x,groundAt(x,z)+yy,z,a1-g1,.04,.04,ry)}continue}
+        const m=(a0+a1)/2,x=A[0]+dx*m,z=A[1]+dz*m;put('#1f2326',x,groundAt(x,z)+yy,z,a1-a0,.04,.04,ry)}}
+      for(let t=.25;t<L;t+=.5){if(t>g0-.3&&t<g1+.3)continue;OBST.add(A[0]+dx*t,A[1]+dz*t,.28,1.6,groundAt(A[0]+dx*t,A[1]+dz*t))}}
+    const c=cen(p);for(const k of[-1,1]){const x=c[0]+k*7,z=c[1],y=groundAt(x,z);put('#7a5a3c',x,y+.42,z,1.8,.06,.45,0);put('#7a5a3c',x,y+.6,z-.22,1.8,.35,.05,0);put('#2a2d30',x-.8,y,z,.06,.42,.4,0);put('#2a2d30',x+.8,y,z,.06,.42,.4,0)}}
+  function build(buildings,areas,rd,ins){roadDist=rd;inside=ins;
+    for(const r of buildings)if(r.name==='Life Science Service Building')service(r);
+    for(const a of areas){const c=cen(a.pts);if(a.c==='garden'&&Math.hypot(c[0]-GARDEN[0],c[1]-GARDEN[1])<15)garden(a);if(a._park23)park(a)}
+    const box=new THREE.BoxGeometry(1,1,1);const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),S=new THREE.Vector3();let n=0;
+    for(const col in parts){const L=parts[col];const im=new THREE.InstancedMesh(box,new THREE.MeshStandardMaterial({color:col,roughness:.85}),L.length);
+      L.forEach((p,i)=>{Q.setFromEuler(E.set(0,p[6],0));M.compose(V.set(p[0],p[1]+p[4]/2,p[2]),Q,S.set(p[3],p[4],p[5]));im.setMatrixAt(i,M)});im.castShadow=true;im.receiveShadow=true;scene.add(im);n+=L.length}
+    if(plants.length){const im=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({roughness:.9,flatShading:true}),plants.length);const cl=new THREE.Color();
+      plants.forEach((p,i)=>{M.compose(V.set(p[0],p[1]+p[3]*.7,p[2]),Q.identity(),S.set(p[3],p[3]*1.2,p[3]));im.setMatrixAt(i,M);im.setColorAt(i,cl.set(p[4]))});im.castShadow=true;scene.add(im)}
+    window.__site23={parts:n,plants:plants.length}}
+  return{fix,build}})();
+
 /* roads and walks: procedural asphalt, lane lines, curbs, jointed concrete, brick pavers, steps, crosswalks; wet sheen and snow */
 const RIB_PRE=`{vec4 R=vR;float k=R.z+.001;float u=R.x;float hw=R.w;float vm=R.y*hw;float fwv=max(fwidth(vm),1e-4);float n1=en(vWP.xz*1.3);float n2=en(vWP.xz*7.);float n3=en(vWP.xz*.15);vec3 col;tw=0.;
 if(k<3.5){float aw=hw-.35;vec3 asph=(k<2.5?vec3(.2,.195,.205):vec3(.25,.24,.24))*(.82+.3*n1)+(n2-.5)*.05;asph=mix(asph,asph*1.25+.04,smoothstep(.55,.8,n3)*.6);col=asph;
@@ -1631,7 +1690,7 @@ function build(D){
   const AC={residential:'#b0a265',commercial:'#a89a78',industrial:'#9c8f7c',grass:'#9fae58',park:'#97ab55',recreation_ground:'#95aa55',garden:'#8fa850',golf_course:'#8cab52',cemetery:'#8ea058',farmland:'#c2ad62',meadow:'#b5ab5c',wood:'#6c7a3c',forest:'#6c7a3c',scrub:'#8a8a48',pitch:'#77a24c',stadium:'#8fa060',track:'#b8664a',playground:'#c39a62',sand:'#dfc48a',bare_rock:'#a49384',brownfield:'#a89470',parking:'#8b7b7d',pedestrian:'#d7c09c',water:'#5a95a8',swimming_pool:'#62b3c4',bleachers:'#9c8a86'};
   const ORDER=['residential','commercial','industrial','farmland','meadow','cemetery','golf_course','grass','park','recreation_ground','garden','scrub','wood','forest','stadium','pitch','track','playground','sand','bare_rock','brownfield','parking','pedestrian','bleachers','water','swimming_pool'];
   const poly=(pts)=>{ctx.beginPath();pts.forEach(([x,z],i)=>{const[a,b]=P(x,z);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.closePath()};
-  const areas=D.A.map(a=>({c:a.c,pts:dec(a.p),n:a.n}));
+  const areas=D.A.map(a=>({c:a.c,pts:dec(a.p),n:a.n}));SITE23.fix(areas);
   for(const k of ORDER)for(const a of areas)if(a.c===k){poly(a.pts);ctx.fillStyle=AC[k];ctx.fill();if(k==='parking'){ctx.strokeStyle='rgba(240,225,200,.35)';ctx.lineWidth=1;ctx.stroke()}}
   for(const w of D.WL){if(w.c==='tree_row')continue;const pts=dec(w.p);ctx.beginPath();pts.forEach(([x,z],i)=>{const[a,b]=P(x,z);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.strokeStyle='#5a95a8';ctx.lineWidth=(w.c==='river'?12:4)*sx;ctx.lineCap='round';ctx.stroke()}
   const RW={motorway:22,trunk:18,primary:16,primary_link:9,secondary:13,secondary_link:8,tertiary:11,unclassified:8,residential:9,service:5,track:3,cycleway:3,footway:2.6,path:2,steps:2.6,pedestrian:5,corridor:0,living_street:6};
@@ -1862,7 +1921,7 @@ function build(D){
     'Mark Twain':{col:'#b35a40',win:[1,3.1,2.6]},'Mark Twain Residence Hall':{col:'#b35a40',win:[1,3.1,2.6]},
     'Historic Senior Hall':{col:'#a9513c',roof:'mansard',roofCol:'#4f4a55',face:[761,-1180],tower:{w:5,above:8,capH:5,pinn:1}},
     'Eckles Hall':{col:'#cfc5b0',roof:'hip',pitch:.5,maxRise:4,roofCol:'#6f8a7c',win:[9,3.9,2.8]},
-    'Sears Greenhouse':{col:'#c9d6d4',roof:'hip',pitch:.6,maxRise:3,roofCol:'#b9cac8',win:[5,3,1.4]},
+    'Life Science Service Building':{col:'#c9c2b4',win:[0,3,3]},'Sears Greenhouse':{col:'#c9d6d4',roof:'hip',pitch:.6,maxRise:3,roofCol:'#b9cac8',win:[5,3,1.4]},
     'Geological Sciences':{col:'#a9513c',win:[1,4,3],base:1.2}});
   for(const n of['Pershing Hall','Brooks Hall','Bluford Hall','North Hall','South Hall','Clark Hall','Lewis Hall','McDavid','TODD'])SPEC[n]={col:'#b35a40',win:[1,3.1,2.6]};
   for(const n of['Gwynn','Curtis Hall','Waters Hall'])SPEC[n]={col:'#cfc5b0',roof:'hip',pitch:.75,roofCol:'#5a5a62',win:[9,3.9,2.8],face:WC,pav:{w:.2,d:1.6,flemish:1,stone:'#d8cfbc'}};
@@ -2156,11 +2215,12 @@ function build(D){
   const cars=[];const carCols=['#c8c2b8','#2d2a2e','#8a2f2b','#3f5468','#d8d2c4','#6b6e72','#a9a39a','#2f4a3c','#e1b04a','#5a2e3a'];
   const LOT=lotOccupancy();window.__lotOcc=[];
   for(const a of areas){if(a.c!=='parking')continue;const ob=obb(a.pts);if(!ob)continue;const W_=ob.u1-ob.u0,H_=ob.v1-ob.v0;if(W_*H_<300)continue;
-    const along=W_>H_;const rows=Math.max(1,Math.floor(((along?H_:W_)+1)/18)),slots=Math.floor((along?W_:H_)/2.75);let ac=0;for(const p of a.pts){ac+=p[0]}const lcx=ac/a.pts.length;let az=0;for(const p of a.pts)az+=p[1];const lcz=az/a.pts.length;
+    const along=W_>H_;const CL=/^WC5$/.test(a.n||'');const rows=CL?1:Math.max(1,Math.floor(((along?H_:W_)+1)/18)),slots=Math.floor((along?W_:H_)/2.75);let ac=0;for(const p of a.pts){ac+=p[0]}const lcx=ac/a.pts.length;let az=0;for(const p of a.pts)az+=p[1];const lcz=az/a.pts.length;
     const occ=LOT(a.n||'',lcx,lcz);let nIn=0;
-    for(let rI=0;rI<rows;rI++){const rowFill=Math.max(0,Math.min(1,occ*(.55+rnd()*.9)));const from=rnd()<.5;for(const sideOff of(rows===1&&(along?H_:W_)<12?[2.75]:[2.75,15.25]))for(let sI=1;sI<slots-1;sI++){const t=from?sI/slots:1-sI/slots;if(rnd()>rowFill*Math.min(1.6,.4+1.6*(1-t)))continue;const lu=along?ob.u0+sI*2.75+1.375:ob.u0+rI*18+sideOff,lv=along?ob.v0+rI*18+sideOff:ob.v0+sI*2.75+1.375;
+    for(let rI=0;rI<rows;rI++){const rowFill=Math.max(0,Math.min(1,occ*(.55+rnd()*.9)));const from=rnd()<.5;for(const sideOff of(CL?[(along?H_:W_)/2-2.75,(along?H_:W_)/2+2.75]:rows===1&&(along?H_:W_)<12?[2.75]:[2.75,15.25]))for(let sI=CL?3:1;sI<slots-(CL?3:1);sI++){const t=from?sI/slots:1-sI/slots;if(rnd()>rowFill*Math.min(1.6,.4+1.6*(1-t)))continue;const lu=along?ob.u0+sI*2.75+1.375:ob.u0+rI*18+sideOff,lv=along?ob.v0+rI*18+sideOff:ob.v0+sI*2.75+1.375;
       const x=lu*ob.c-lv*ob.s,z=lu*ob.s+lv*ob.c;if(!inside(a.pts,x,z)||inAnyBuilding(x,z))continue;const rot=-Math.atan2(ob.s,ob.c)+(along?Math.PI/2:0)+(rnd()<.5?Math.PI:0);
       cars.push([x,Math.max(groundAt(x,z),groundAt(x+Math.cos(rot)*2,z-Math.sin(rot)*2),groundAt(x-Math.cos(rot)*2,z+Math.sin(rot)*2))+.02,z,rot,1,1,1,pick(carCols)]);nIn++}}window.__lotOcc.push([a.n||'',Math.round(lcx),Math.round(lcz),Math.round(W_*H_),occ,nIn])}
+  SITE23.build(buildings,areas,roadDist,inside);
   for(const c of garageCars)cars.push(c);
   {const carT=[[],[],[]];for(const c of cars)carT[rnd()<.55?0:rnd()<.7?1:2].push(c);const pmat=carMat(false);for(let t=0;t<3;t++)if(carT[t].length){const g=chunked(carLodGeo(t),pmat,carT[t],{far:650,cast:true});vegGroups.push(g);nearLOD(g,carGeoV(t),pmat,()=>TIER.T.nearC,600)}}
   for(const k in items)for(const it of items[k])OBST.add(it[0],it[2],Math.max(.22,it[4]*.035),it[5],it[1]);
