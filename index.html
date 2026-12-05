@@ -1224,7 +1224,7 @@ Object.assign(NET,{T:ROOM_T,toff:0,qc:null,lastStr:'',sent:0,peerCb:[],chatCb:[]
       if(!p||!this.near(p.ci,p.cj))continue;seen.add(id);let q=this.peers.get(id);if(!q){q={x:p.x,y:0,z:p.z,yaw:p.yaw,sayTs:0,qTs:0};this.peers.set(id,q)}
       q.tx=p.x;q.tz=p.z;q.tyaw=p.yaw;q.ci=p.ci;q.cj=p.cj;q.ride=['foot','bike','skate','car','sit'][p.ride]||'foot';q.sp=p.sp;q.nick=NAMEF.ok(pr.n)?String(pr.n).trim().slice(0,16):'Tiger';
       const lk=pr.k||{};q.fur=FUR[lk.f]?lk.f:'orange';q.shorts=SHORTS[lk.s]?lk.s:'black';q.extra=EXTRA[lk.e]!==undefined?lk.e:'none';q.att=ATT[lk.a]?lk.a:'cheerful';if(+pr.w&&+pr.w!==q.w){if(q.w!==undefined)q.waveUntil=performance.now()+1400;q.w=+pr.w}
-      const s=pr.s;if(s&&typeof s.m==='string'&&+s.ts>q.sayTs){q.sayTs=+s.ts;if(Date.now()-q.sayTs<60000)this.chat(q,clean(s.m))}
+      const s=pr.s;if(s&&typeof s.m==='string'&&+s.ts>q.sayTs){q.sayTs=+s.ts;if(Date.now()-q.sayTs<60000){const f=FILTER24.chat(s.m);if(f.ok)this.chat(q,f.text)}}
       const c=pr.c;if(Array.isArray(c)&&+c[1]>q.qTs){q.qTs=+c[1];if(Date.now()-q.qTs<60000&&QP[c[0]&255])this.chat(q,QP[c[0]&255])}}
     for(const k of[...this.peers.keys()])if(!seen.has(k))this.peers.delete(k);for(const f of this.peerCb)f(this.peers)},
   chat(q,m){if(!m)return;chatLog(q.nick,m);q.bubble={m,until:performance.now()+7000};for(const f of this.chatCb)f(q,m)},
@@ -1259,7 +1259,7 @@ const ONLINE24=(()=>{let el=null,pn=null,open=false;
   return{toggle,who}})();
 window.__ONLINE=ONLINE24;
 
-function sendChat(m,qid){m=clean(m).trim();if(!m)return;const ts=Date.now();if(qid!==undefined)NET.qc=[qid,ts];else NET.say={m,ts};chatLog('You',m);if(life&&mode==='walk')life.sayMe(m,7000);if(life&&/^\s*m+i+z+\b/i.test(m))life.miz(cam.x,cam.z);
+function sendChat(m,qid){const TT=t=>{if(typeof toast==='function')toast(t);else chatLog('·',t)};if(qid===undefined){const f=FILTER24.chat(m);if(!f.ok){if(f.why)TT(f.why);return}m=f.text;const now=Date.now();const C=NET.cl||(NET.cl={t:[],last:'',lt:0});C.t=C.t.filter(t=>now-t<20000);if(C.t.length&&now-C.t[C.t.length-1]<1500){TT('Slow down: one message every 1.5 seconds.');return}if(C.t.length>=5){TT('Chat limit: 5 messages every 20 seconds.');return}if(m===C.last&&now-C.lt<30000){TT('You just said that.');return}C.t.push(now);C.last=m;C.lt=now}else{m=clean(m).trim();if(!m)return}const ts=Date.now();if(qid!==undefined)NET.qc=[qid,ts];else NET.say={m,ts};chatLog('You',m);if(life&&mode==='walk')life.sayMe(m,7000);if(life&&/^\s*m+i+z+\b/i.test(m))life.miz(cam.x,cam.z);
   if(!NET.ok&&NET.log.length<2)chatLog('·','You are the only tiger here right now. Share this page to explore together.')}
 
 /* ---------- v15 vegetation helpers: irregular lobes, leaf patches, branch capping, shrub variants ---------- */
@@ -1657,6 +1657,36 @@ window.__GHX=GHX;
    look-alike digits and symbols are read as letters (0=o, 1=i, 3=e, 4=a, 5=s, 7=t, @=a, $=s ...), and repeated letters are squeezed,
    so "Fuuu_ck" and "5h1t" are caught. Strong roots are blocked anywhere in the name; short words that also occur inside clean words
    (ass, hell, cum, sex ...) are blocked only as whole words. */
+/* ---------- v24g: strict text filter shared by the game and the multiplayer server. Names: 3-16 letters/numbers/_ - . and no slurs, sexual,
+   drug or impersonation words (leetspeak, accents and repeated letters are folded first). Chat: up to 120 characters; links, e-mail
+   addresses and phone numbers are refused; blocked words are masked, and spelled-out ones ("f u c k", "f.u.c.k") refuse the message. ---------- */
+const FILTER24=(()=>{
+  const LEET={'0':'o','1':'i','2':'z','3':'e','4':'a','5':'s','6':'g','7':'t','8':'b','9':'g','@':'a','$':'s','!':'i','|':'i','+':'t','\u20ac':'e','\u00a3':'l'};
+  const ROOT=['fuck','fuk','fck','fvck','phuck','shit','sht','bitch','biatch','cunt','nigg','niga','nigr','faggot','fagot','pussy','slut','whore','retard','porn','penis','vagin','boob','jizz','dildo',    'bastard','twat','wank','kike','tranny','molest','pedophil','paedo','hitler','nazi','kkk','asshole','arsehole','dumbass','jackass','motherf','cocksuck','blowjob','handjob','rapist','killyourself',    'horny','nude','naked','orgasm','erection','testicle','scrotum','clit','semen','sperm','masturb','hentai','milf','thot','bollock','prick','shag','wetback','beaner','gook','raghead','towelhead',    'heroin','cocaine','dickhead','douche','skank','incest','genital','buttplug','fellat','cumshot','spunk','tits','titties','cameltoe','swastika','hailhitler','siegheil','gestapo'];
+  const WORD=new Set(['ass','asses','fag','fags','cock','cocks','dick','dicks','cum','rape','raped','sex','sexy','tit','hoe','hoes','anal','anus','spic','chink','dyke','pedo','kys','meth','weed','heil',    'hell','damn','crap','piss','pissed','butt','poop','nazi','die','kill','suicide','drug','drugs','stoner','vape','booze','beer','shot','gun','guns','murder','admin','moderator','mod','staff','official']);
+  const CHAT_ROOT=ROOT.filter(r=>r!=='sht');
+  const CHAT_OK=new Set(['admin','moderator','mod','staff','official','shot','die','kill','gun','guns']);
+  const norm=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[0-9@$!|+\u20ac\u00a3]/g,c=>LEET[c]||c);
+  const squeeze=s=>s.replace(/(.)\1+/g,'$1');
+  const rootIn=(f,L)=>{if(!f)return false;const q=squeeze(f);for(const r of L)if(f.includes(r)||q.includes(r))return true;return false};
+  function name(raw){const s=String(raw||'').trim().replace(/\s+/g,' ');
+    if(s.length<3)return{ok:false,why:'Use at least 3 characters.'};if(s.length>16)return{ok:false,why:'Use 16 characters or fewer.'};
+    if(!/^[A-Za-z0-9 _.\-]+$/.test(s))return{ok:false,why:'Use letters, numbers, spaces, _ - or . only.'};if(!/[A-Za-z]/.test(s))return{ok:false,why:'Include at least one letter.'};
+    const n=norm(s),flat=n.replace(/[^a-z]/g,'');if(rootIn(flat,ROOT))return{ok:false,why:'That name isn\'t allowed. Try another.'};
+    const words=n.split(/[^a-z]+/).filter(Boolean).concat(s.split(/(?=[A-Z])/).map(w=>norm(w).replace(/[^a-z]/g,'')).filter(Boolean));
+    for(const w of words)if(WORD.has(w)||WORD.has(squeeze(w)))return{ok:false,why:'That name isn\'t allowed. Try another.'};
+    return{ok:true,name:s}}
+  function chat(raw){let s=String(raw||'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,'').replace(/\s+/g,' ').trim().slice(0,120);
+    if(!s)return{ok:false,why:''};
+    if(/(https?:|www\.|\.(com|net|org|gg|io|xyz|ru|ly|me|co|tv|app|link|site)\b|discord|snap(chat)?\b|insta(gram)?\b|tiktok|telegram|onlyfans)/i.test(s))return{ok:false,why:'Links and social handles aren\'t allowed in chat.'};
+    if(/[\w.+-]+@[\w-]+\.\w/.test(s)||/\d[\d\s().-]{7,}\d/.test(s))return{ok:false,why:'Don\'t share contact details in chat.'};
+    const toks=s.split(/[\s._\-*,]+/);let run='';for(const t of toks.concat(['..'])){if(t.length===1)run+=t;else{if(run.length>=3&&rootIn(norm(run).replace(/[^a-z]/g,''),CHAT_ROOT))return{ok:false,why:'That message isn\'t allowed.'};run=''}}
+    if(rootIn(norm(s).replace(/[^a-z]/g,''),['nigg','faggot','killyourself','hailhitler','siegheil','kys']))return{ok:false,why:'That message isn\'t allowed.'};
+    let bad=0;const out=s.replace(/[^\s]+/g,w=>{const n=norm(w).replace(/[^a-z]/g,'');if(!n)return w;const q=squeeze(n);
+      if(rootIn(n,CHAT_ROOT)||((WORD.has(n)||WORD.has(q))&&!CHAT_OK.has(n)&&!CHAT_OK.has(q))){bad++;return'*'.repeat(Math.min(8,w.length))}return w});
+    if(bad>2)return{ok:false,why:'That message isn\'t allowed.'};return{ok:true,text:out}}
+  return{name,chat,okName:n=>name(n).ok}})();
+
 const NAMEF=(()=>{
   const LEET={'0':'o','1':'i','2':'z','3':'e','4':'a','5':'s','6':'g','7':'t','8':'b','9':'g','@':'a','$':'s','!':'i','|':'i','+':'t','€':'e','£':'l'};
   const ROOT=['fuck','fuk','fck','fvck','phuck','shit','sht','bitch','biatch','cunt','nigg','niga','nigr','faggot','fagot','pussy','slut','whore','retard','porn','penis','vagin','boob','jizz','dildo',
@@ -2435,14 +2465,22 @@ function build(D){
    const FO=RL.filter(o=>!o.veh&&o.kind!==6).sort((a,b)=>(b.kind===5)-(a.kind===5)||b.hw-a.hw||a.id-b.id);let cut=0,steepN=0;
    for(const o of FO){const{pts,kind,hw,id}=o;const S=sample(pts,1.5);const vis=S.map(p=>!blockedF(p[0],p[1],id));
      const edge=(a,b,av)=>{let lo=0,hi=1;for(let k=0;k<6;k++){const m=(lo+hi)/2;const x=a[0]+(b[0]-a[0])*m,z=a[1]+(b[1]-a[1])*m;if(!blockedF(x,z,id)===av)lo=m;else hi=m}return lo};
-     let run=[];const flush=()=>{if(run.length>=2){strip(bufs[0],run,kind,hw,.05,[]);
+     let run=[];const flush=()=>{if(run.length>=2){strip(bufs[0],run,kind,hw,.05+Math.min(hw,4)*.004,[]);
          let st=[];for(let i=0;i<run.length;i++){const p=run[i];p[3]=tY(p[0],p[1]);if(i>0){const q=run[i-1];const g=Math.abs(p[3]-q[3])/Math.max(.1,p[2]-q[2]);if(g>.06){if(!st.length)st.push(q);st.push(p);continue}}
            if(st.length&&st[st.length-1][2]-st[0][2]>=6){rails(st,hw);steepN++}st=[]}if(st.length&&st[st.length-1][2]-st[0][2]>=6){rails(st,hw);steepN++}}run=[]};
      for(let i=0;i<S.length;i++){const p=S[i];if(vis[i]){if(i>0&&!vis[i-1]){const t=edge(p,S[i-1],true),q=S[i-1];run.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t])}run.push(p.slice(0,3))}
-       else{if(i>0&&vis[i-1]){const q=S[i-1];const t=edge(q,p,true);run.push([q[0]+(p[0]-q[0])*t,q[1]+(p[1]-q[1])*t,q[2]+(p[2]-q[2])*t]);cut++}flush()}}flush();
+       else{if(i>0&&vis[i-1]){const q=S[i-1];const t=edge(q,p,true);run.push([q[0]+(p[0]-q[0])*t,q[1]+(p[1]-q[1])*t,q[2]+(p[2]-q[2])*t]);cut++;if(!hit(VS,p[0],p[1],-1,.05)&&!inAnyBuilding(p[0],p[1]))(window.__wj=window.__wj||[]).push([p[0],p[1]])}flush()}}flush();
      for(let i=0;i<pts.length-1;i++)addSeg(FS,pts[i],pts[i+1],hw,id)}
+   // v25: round joints where two or more walks meet, drawn just above the widest one, so joins have no notches or square gaps
+   {const NM=new Map();for(const o of FO){const seen=new Set();for(const p of o.pts){const k=key(p);if(seen.has(k))continue;seen.add(k);const e=NM.get(k)||[0,0,p,4];e[0]++;if(o.hw>e[1]){e[1]=o.hw;e[3]=o.kind}NM.set(k,e)}}
+    const B=bufs[0];let nj=0;for(const[k,e]of NM){if(e[0]<2)continue;const x0=e[2][0],z0=e[2][1];if(hit(VS,x0,z0,-1,-.3)||inAnyBuilding(x0,z0))continue;const R=e[1],lift=.05+Math.min(R,4)*.004+.002,base=B.p.length/3,N=14;
+     B.p.push(x0,tY(x0,z0)+lift,z0);B.r.push(.8,0,e[3],R);B.j.push(1e3);
+     for(let i=0;i<N;i++){const a=i/N*6.2832,x=x0+Math.cos(a)*R,z=z0+Math.sin(a)*R;B.p.push(x,tY(x,z)+lift,z);B.r.push(.8,0,e[3],R);B.j.push(1e3)}
+     for(let i=0;i<N;i++)B.ix.push(base,base+1+(i+1)%N,base+1+i);nj++}window.__walkJoints=nj}
    for(const[G,key_]of[[SG,'stairs'],[CB,'curb']]){if(!G.p.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(G.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(G.c,3));g.computeVertexNormals();
      const me=new THREE.Mesh(g,envify(new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}),{key:key_,snowLo:'.5',snowHi:'.85'}));me.castShadow=key_==='stairs';me.receiveShadow=true;scene.add(me)}
+   {const surfL=(Hm,x,z)=>{const l=Hm.get(Math.floor(x/HC)+','+Math.floor(z/HC));let m=-1;if(!l)return m;for(const s of l)if(s[4]>m&&segD(x,z,s)<s[4]-.02)m=s[4];return m};
+    window.__surfY=(x,z)=>{const t=tY(x,z);if(surfL(VS,x,z)>=0)return t+.088;const w=surfL(FS,x,z);if(w>=0)return t+.058+Math.min(w,4)*.004;return t+.012}}
    window.__solid={steps:nSteps,cuts:cut,rampRails:steepN,curbTris:CB.p.length/9,stairTris:SG.p.length/9};
    bufs.forEach((B,i)=>{if(!B.ix.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3));const nn=new Float32Array(B.p.length);for(let k=1;k<nn.length;k+=3)nn[k]=1;
      g.setAttribute('normal',new THREE.BufferAttribute(nn,3));g.setAttribute('aR',new THREE.Float32BufferAttribute(B.r,4));g.setAttribute('aJ',new THREE.Float32BufferAttribute(B.j,1));g.setIndex(B.ix);
@@ -2673,13 +2711,13 @@ function build(D){
        E5.set(-Math.atan2(yL-yR,1.7),a,Math.atan2(yF-yB,2*wb),'YXZ');Q5.setFromEuler(E5);V5.set(x,y,z);M5.compose(V5,Q5,S5);pcar.setMatrixAt(i,M5);pcar.setColorAt(i,C5.set(col));g.iRoll.setX(i,roll);g.iBrake.setX(i,brk?1:0)});
      pcar.instanceMatrix.needsUpdate=true;if(pcar.instanceColor)pcar.instanceColor.needsUpdate=true;g.iRoll.needsUpdate=true;g.iBrake.needsUpdate=true};
    // the player's pose: called from the tiger update each frame
-   const skB=(x,z,a)=>{const fx=Math.sin(a)*.29,fz=Math.cos(a)*.29;const yF=tY(x+fx,z+fz),yB=tY(x-fx,z-fz);return[Math.max((yF+yB)/2,tY(x,z))+.004,-Math.atan2(yF-yB,.58)]};
+   const skB=(x,z,a)=>{const SY=window.__surfY||tY;const fx=Math.sin(a)*.29,fz=Math.cos(a)*.29;const yF=SY(x+fx,z+fz),yB=SY(x-fx,z-fz);return[Math.max((yF+yB)/2,SY(x,z))+.004,-Math.atan2(yF-yB,.58)]};
    L.pose=(tg,px,pz,sp,dt)=>{const now=performance.now();const at=ATT[MYL.att]||ATT.cheerful;let f=lookFlags(MYL);if(now<ME.wave)f|=POSE12.up;
      const gy=IN.on?IN.fy:groundAt(px,pz);let pitch=0,roll=0,y=gy+ME.jy,yaw=L.tigerYaw,x=px,z=pz,a0=L.tigerPh,a2=Math.min(.62,sp*.13)*at.amp;
      if(ME.down){const k=(now-ME.down.t)/1000,u=Math.max(0,Math.min(1,(k-1.1)/1.1)),e=u*u*(3-2*u);roll=ME.down.side*1.4*(1-e);a2=0;if(e<.85)f|=POSE12.sit;y=gy+.15*(1-e)-.35*Math.sin(Math.PI*e)}
      else if(ME.sit){f|=POSE12.sit;y=gy-.43;yaw=ME.sit.yaw;L.tigerYaw=yaw;a2=0}
      else if((ME.ride==='bike'||ME.ride==='skate')&&RIDE.st.crash>0){f|=POSE12.sit;y=gy-.43;a2=0;x+=Math.cos(yaw)*.9;z-=Math.sin(yaw)*.9;L.lean=1.35;L.bikeY=gy}
-     else if(ME.ride==='bike'){f|=POSE12.pedal;L.pedal=(L.pedal||0)+dt*Math.min(sp,12)*1.5*(RIDE.st.ped?1:0);a0=L.pedal;a2=0;const fx=Math.sin(yaw),fz=Math.cos(yaw);const yF=tY(px+fx*.52,pz+fz*.52),yB=tY(px-fx*.52,pz-fz*.52);const by=(yF+yB)/2+.005+ME.jy;pitch=-Math.atan2(yF-yB,1.04);const py=L.pyaw===undefined?yaw:L.pyaw;const w=Math.atan2(Math.sin(yaw-py),Math.cos(yaw-py))/Math.max(dt,1e-3);const tl=-Math.max(-.5,Math.min(.5,Math.atan(Math.min(sp,14)*w/9.8)))*Math.min(1,Math.max(0,(sp-2)/3));L.lean=(L.lean||0)+(tl-(L.lean||0))*Math.min(1,dt*5);roll=L.lean;L.bikeY=by;L.bikeP=pitch;y=by-.02;x-=fx*.12;z-=fz*.12}
+     else if(ME.ride==='bike'){f|=POSE12.pedal;L.pedal=(L.pedal||0)+dt*Math.min(sp,12)*1.5*(RIDE.st.ped?1:0);a0=L.pedal;a2=0;const fx=Math.sin(yaw),fz=Math.cos(yaw);const SY=window.__surfY||tY;const yF=SY(px+fx*.52,pz+fz*.52),yB=SY(px-fx*.52,pz-fz*.52);const by=(yF+yB)/2+.005+ME.jy;pitch=-Math.atan2(yF-yB,1.04);const py=L.pyaw===undefined?yaw:L.pyaw;const w=Math.atan2(Math.sin(yaw-py),Math.cos(yaw-py))/Math.max(dt,1e-3);const tl=-Math.max(-.5,Math.min(.5,Math.atan(Math.min(sp,14)*w/9.8)))*Math.min(1,Math.max(0,(sp-2)/3));L.lean=(L.lean||0)+(tl-(L.lean||0))*Math.min(1,dt*5);roll=L.lean;L.bikeY=by;L.bikeP=pitch;y=by-.02;x-=fx*.12;z-=fz*.12}
      else if(ME.ride==='skate'){const pu=RIDE.st.push,pushing=pu>0&&ME.jy===0&&!SK.st.fakie;const sb=skB(px,pz,L.tigerYaw+SK.st.yaw);y=sb[0]+ME.jy;L.pb=(L.pb||0)+((pushing?1:0)-(L.pb||0))*Math.min(1,dt*(pushing?9:3));y+=.125+(ME.jy>0?.12:0);f|=POSE12.skate;a2=L.pb;a0=pushing?(1-pu/.75)*Math.PI*2:0;const side=-Math.PI/2+(SK.st.fakie?Math.PI:0)+SK.st.body;yaw=yaw+side+(-.5-side)*L.pb;if(SK.st.manual)pitch=-.12}
      else if(ME.jy>0)a2=.22;
      tg.flags(0,f);tg.A.iFlags.needsUpdate=true;tg.anim(0,a0,0,a2);tg.A.iAnim.needsUpdate=true;L.pyaw=yaw;tg.set(0,x,y,z,yaw,1.12,pitch,roll);tg.done()};
@@ -2779,7 +2817,7 @@ function build(D){
    /* --- v14: bikes parked around campus; walk up to one and press B to ride it, press B again to park it where you are --- */
    const PKB=[];{for(const s of(window.__signs||[])){const x=s.x+s.nx*3.2-s.nz*2.2,z=s.z+s.nz*3.2+s.nx*2.2;if(OBST.hit(x,z,undefined,.4)||inAnyBuilding(x,z)||roadDist(x,z)<.6&&roadDist(x,z)<roadDist(x,z,1)-.01)continue;if((PKB.length+(s.x|0))%2)continue;PKB.push({x,z,yaw:Math.atan2(-s.nz,s.nx),on:true})}}{let k=0;for(const b of benches){if((k++)%6)continue;const c=Math.cos(b[3]),s=Math.sin(b[3]);const x=b[0]+c*1.55,z=b[2]-s*1.55;if(OBST.hit(x,z,undefined,.3))continue;PKB.push({x,z,yaw:b[3]+Math.PI/2,on:true})}}
    const pbM=new THREE.InstancedMesh(bikeGeo(),rideMat,Math.max(1,PKB.length));pbM.frustumCulled=false;pbM.castShadow=true;pbM.receiveShadow=true;scene.add(pbM);
-   const drawPB=()=>{let n=0;for(const b of PKB){if(!b.on)continue;const fx=Math.sin(b.yaw),fz=Math.cos(b.yaw);const yF=tY(b.x+fx*.52,b.z+fz*.52),yB=tY(b.x-fx*.52,b.z-fz*.52);
+   const drawPB=()=>{let n=0;for(const b of PKB){if(!b.on)continue;const fx=Math.sin(b.yaw),fz=Math.cos(b.yaw);const SY=window.__surfY||tY;const yF=SY(b.x+fx*.52,b.z+fz*.52),yB=SY(b.x-fx*.52,b.z-fz*.52);
        E5.set(-Math.atan2(yF-yB,1.04),b.yaw,.2,'YXZ');Q5.setFromEuler(E5);V5.set(b.x,(yF+yB)/2+.01,b.z);M5.compose(V5,Q5,S5);pbM.setMatrixAt(n++,M5)}pbM.count=n;pbM.instanceMatrix.needsUpdate=true};drawPB();
    window.__bikesMap=PKB;
    L.bikeNear=(x,z,r)=>{let bi=-1,bd=r;PKB.forEach((b,i)=>{if(!b.on)return;const d=Math.hypot(b.x-x,b.z-z);if(d<bd){bd=d;bi=i}});return bi};
@@ -2939,7 +2977,7 @@ function setMode(m){if(IN.on&&m!=='walk')IN.leave();mode=m;if(m!=='walk'){ME.sit
 $('mWalk').onclick=()=>{setMode('walk');canvas.focus()};$('mFly').onclick=()=>{setMode('fly');canvas.focus()};
 const inside=(pts,x,z)=>{let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 function solidAt(x,z,y){const l=cellIdx.get(Math.floor(x/CELL)+','+Math.floor(z/CELL));if(!l)return false;for(const b of l)if((y===undefined||y<b.y1+1)&&inside(b.pts,x,z))return true;return false}
-function blocked(x,z,y,r){if(IN.on)return IN.hit(x,z,r);if(solidAt(x,z,y))return true;if(OBST.hit(x,z,y,r))return true;if(!(ME.ride==='skate'&&ME.jy>0)&&V24.railHit(x,z,y,r))return true;if(r)for(let a=0;a<6.28;a+=.785)if(solidAt(x+Math.cos(a)*r,z+Math.sin(a)*r,y))return true;return false}
+function blocked(x,z,y,r){if(IN.on)return IN.hit(x,z,r);if(solidAt(x,z,y))return true;if(OBST.hit(x,z,y,r))return true;if(!(ME.ride==='skate'&&ME.jy>0)&&V24.railHit(x,z,y,r)&&!V24.railHit(cam.x,cam.z,y,r))return true;if(r)for(let a=0;a<6.28;a+=.785)if(solidAt(x+Math.cos(a)*r,z+Math.sin(a)*r,y))return true;return false}
 function freeSpot(x,z){OBST.focus(x,z);if(!blocked(x,z))return[x,z];for(let r=4;r<200;r+=4)for(let a=0;a<6.28;a+=.4){const X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(!blocked(X,Z))return[X,Z]}return[x,z]}
 function flyTo(m){setMode('fly');const L=Math.hypot(...m.from);const fx=m.from[0]/L,fz=m.from[1]/L;const gx=m.x+fx*m.dist,gz=m.z+fz*m.dist;const ty=groundAt(m.x,m.z);
   const ey=Math.max(groundAt(gx,gz)+8,ty+m.alt);const yaw=Math.atan2(-(m.x-gx),-(m.z-gz));const pitch=Math.atan2(ty+15-ey,Math.hypot(m.x-gx,m.z-gz));
@@ -3078,13 +3116,18 @@ const SK=(()=>{const st={tr:null,tt:0,roll:0,yaw:0,body:0,fakie:false,manual:fal
     if(code==='Digit5'){if(ME.jy===0&&!st.grind){st.manual=!st.manual;st.mt=0;if(!st.manual&&st.mtDone>1)award('Manual',Math.round(st.mtDone*40))}return}
     if(code==='Digit6'){grind();return}
     const T=TRICKS[code];if(!T||st.tr)return;if(st.grind){st.grind=null;ME.jv=4.2}if(ME.jy===0){ME.jv=5.2;st.manual=false;award('Ollie',20)}st.tr=T;st.tt=0}
-  function grind(q){if(st.grind)return;const gy=groundAt(cam.x,cam.z);const h=near(cam.x,cam.z,gy+ME.jy);if(!h){if(q)return;say('Nothing to grind here: find a bench or a handrail.');return}
+  function grind(q){if(st.grind)return;if(q&&performance.now()<(st.cool||0))return;const gy=groundAt(cam.x,cam.z);const h=near(cam.x,cam.z,gy+ME.jy);if(!h){if(q)return;say('Nothing to grind here: find a bench or a handrail.');return}
     const s=h.s;const dx=(s.b[0]-s.a[0])/s.len,dz=(s.b[1]-s.a[1])/s.len;const v=Math.hypot(cam.vx,cam.vz);let sg=(cam.vx*dx+cam.vz*dz)>=0?1:-1;if(v<.5)sg=(Math.sin(life.tigerYaw)*dx+Math.cos(life.tigerYaw)*dz)>=0?1:-1;
     st.grind={s,t:h.t,sg,spd:Math.max(3.5,v),dist:0};st.manual=false;ME.jv=0}
   function grindStep(dt){const g=st.grind,s=g.s;{const sl=(s.y1-s.y0)/s.len*g.sg;g.spd-=(1.1+9.8*sl/Math.sqrt(1+sl*sl))*dt;if(g.spd<.8){end(.8);return}}g.t+=g.sg*g.spd*dt/s.len;g.dist+=g.spd*dt;const dx=(s.b[0]-s.a[0])/s.len,dz=(s.b[1]-s.a[1])/s.len;
     const t=Math.max(0,Math.min(1,g.t));const x=s.a[0]+(s.b[0]-s.a[0])*t,z=s.a[1]+(s.b[1]-s.a[1])*t,top=s.y0+(s.y1-s.y0)*t;cam.x=x;cam.z=z;const gy=groundAt(x,z);
     ME.jy=Math.max(.01,top+.04-gy);cam.y=gy+ME.jy;cam.vx=dx*g.sg*g.spd;cam.vz=dz*g.sg*g.spd;tigerMove[0]=cam.vx;tigerMove[1]=cam.vz;if(life)life.tigerYaw=Math.atan2(cam.vx,cam.vz);
-    if(keys.Space&&!ME.jumpHeld){ME.jumpHeld=true;end(3.8);return}if(g.t<0||g.t>1)end(1.2)}
+    if(keys.Space&&!ME.jumpHeld){ME.jumpHeld=true;end(3.8);st.cool=performance.now()+500;return}
+    if(g.t<0||g.t>1){const atB=g.t>1,ex=atB?s.b:s.a,ey=atB?s.y1:s.y0,ov=(atB?g.t-1:-g.t)*s.len,ux=dx*g.sg,uz=dz*g.sg;let nb=null,bd=.6;
+      const l=H.get(Math.floor(ex[0]/HC)+','+Math.floor(ex[1]/HC))||[];for(const o of l){if(o===s)continue;for(const[e,ye,sg2]of[[o.a,o.y0,1],[o.b,o.y1,-1]]){if(Math.hypot(e[0]-ex[0],e[1]-ex[1])>.4||Math.abs(ye-ey)>.35)continue;
+        const d=sg2*((o.b[0]-o.a[0])*ux+(o.b[1]-o.a[1])*uz)/o.len;if(d>bd){bd=d;nb={o,sg2}}}}
+      if(nb){g.s=nb.o;g.sg=nb.sg2;const f=Math.min(.5,ov/nb.o.len);g.t=nb.sg2>0?f:1-f;return}
+      end(1.6);cam.x+=ux*.45;cam.z+=uz*.45;st.cool=performance.now()+700}}
   function end(jv){const g=st.grind;st.grind=null;ME.jv=jv;award(g.s.kind==='bench'?'Bench Grind':'50-50 Grind',Math.round(30+g.dist*25))}
   function update(dt){const air=ME.jy>0;if(st.manual&&ME.jy===0){st.mt+=dt;st.mtDone=st.mt}
     if(st.tr){st.tt+=dt;const p=Math.min(1,st.tt/.5),e=p<.5?2*p*p:1-(-2*p+2)**2/2;st.roll=st.tr.roll*e;st.yaw=st.tr.yaw*e;st.body=(st.tr.body||0)*e}
