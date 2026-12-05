@@ -1,7 +1,42 @@
-Map data: (c) OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright
-The derived campus.json (building footprints, roads, areas) is a Derivative Database under the ODbL and is shared under the same licence.
-Terrain and building heights: USGS 3D Elevation Program (3DEP) lidar, public domain.
-Loading screen: A. Ruger, "Bird's eye view of the city of Columbia, Boone Co., Missouri, 1869", Library of Congress Geography and Map Division, public domain.
-Weather: Open-Meteo (CC BY 4.0), fetched live by the page.
-three.js (vendor/three.min.js): MIT licence, Copyright 2010-2023 three.js authors.
-Mizzou Simulator is a fan project and is not affiliated with or endorsed by the University of Missouri.
+MIZZOU SIMULATOR - DATA, ASSET AND SOFTWARE CREDITS
+
+MAP DATA - OpenStreetMap
+  (c) OpenStreetMap contributors. Available under the Open Database License (ODbL) 1.0.
+  https://www.openstreetmap.org/copyright
+  Used for: building footprints and names, roads and paths, land areas (parking, lawns, water),
+  landmark points, tree rows and street furniture positions.
+  campus.json in this repository combines OpenStreetMap data with USGS elevation data. It is a
+  Derivative Database under the ODbL and is made available under the ODbL 1.0
+  (https://opendatacommons.org/licenses/odbl/1-0/). Anyone may use, share and adapt campus.json
+  under the ODbL; any public adaptation must also be offered under the ODbL and must credit
+  OpenStreetMap contributors.
+  The rendered 3D scene is a Produced Work and carries the attribution shown on screen.
+
+TERRAIN AND BUILDING HEIGHTS - USGS 3D Elevation Program (3DEP)
+  Lidar point clouds (MO_BooneCo 2009 and 2015 collections) and 1 m DEM tiles.
+  U.S. Geological Survey data is in the public domain. https://www.usgs.gov/3d-elevation-program
+
+WEATHER - Open-Meteo
+  Live weather is fetched by the page from the Open-Meteo API. Weather data by Open-Meteo.com,
+  licensed under CC BY 4.0. https://open-meteo.com/
+
+LOADING SCREEN AND PANEL ART
+  A. Ruger, "Bird's eye view of the city of Columbia, Boone Co., Missouri, 1869".
+  Library of Congress, Geography and Map Division. Public domain.
+  https://www.loc.gov/item/73693473/
+
+SOFTWARE
+  three.js r159 (vendor/three.min.js): MIT License, Copyright 2010-2023 three.js authors.
+  https://github.com/mrdoob/three.js/blob/dev/LICENSE
+
+FONTS (loaded from Google Fonts)
+  Pixelify Sans, Bangers, Barlow Condensed, Outfit: SIL Open Font License 1.1.
+
+REFERENCE ONLY
+  Satellite and street-level imagery was viewed for reference while modelling. No imagery,
+  textures or map data from those services is included in this project.
+
+NOT AFFILIATED
+  Mizzou Simulator is an independent fan project. It is not affiliated with, endorsed by or
+  sponsored by the University of Missouri or the University of Missouri System. No university
+  logos or marks are used. Building and place names identify real locations.
