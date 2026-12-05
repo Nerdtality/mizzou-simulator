@@ -1260,6 +1260,97 @@ const ONLINE24=(()=>{let el=null,pn=null,open=false;
   return{toggle,who}})();
 window.__ONLINE=ONLINE24;
 
+/* ---------- v26: Lowry Mall brick paving (Ellis Library to Memorial Union) and easter eggs: ghosts of MU scientists and namesakes near
+   the buildings they worked in or that carry their name, a Nobel medallion, the voice of Academic Hall at the Columns, and Vinny on
+   Hamilton Way. Walk up and press E (or tap Talk) to hear them; finds are counted per browser. ---------- */
+const EGG26=(()=>{let built=false,T=0;const eggs=[];let found=new Set();try{found=new Set(JSON.parse(localStorage.getItem('mz-eggs')||'[]'))}catch(e){}
+  const PLAZA=[[426,-641,548,-601],[555,-646,567,-594]];
+  const inPlaza=(x,z)=>{for(const r of PLAZA)if(x>r[0]&&x<r[2]&&z>r[1]&&z<r[3])return true;return false};
+  const B=(n,x,z)=>({b:n,x,z});
+  const LIST=[
+   ['g','Barbara McClintock',B('Curtis Hall',747,-601),['Barbara McClintock. I taught at Missouri from 1936 to 1941, watching maize chromosomes break under X-rays.','Here I described the breakage-fusion-bridge cycle: broken chromosome ends kept fusing and tearing apart again.','Years later my jumping genes won the 1983 Nobel Prize. Corn keeps secrets, tiger.']],
+   ['g','Lewis Stadler',B('Curtis Hall',747,-601),['Lewis Stadler, maize geneticist. In the 1920s I showed that X-rays cause mutations in barley and corn.','I brought Barbara McClintock to Missouri. Best hire I ever made.']],
+   ['g','Ernest Sears',B('Sears Greenhouse',669,-567),['Ernest Sears. I spent my career moving chromosomes between wheat and its wild relatives.','The plant growth facility behind me carries my name. Mind the fans.']],
+   ['g','Walter Williams',B('Walter Williams Hall',352,-921),['Walter Williams. In 1908 I founded the first school of journalism in the world, right here.','I wrote the Journalist\'s Creed and later served as president of the university.','The public journal is a public trust. Check your sources.']],
+   ['g','Mary Paxton Keeley',B('Neff Hall',330,-945),['Mary Paxton Keeley. In 1910 I became the first woman to graduate from the Missouri School of Journalism.','Then I went out and reported like everyone else.']],
+   ['g','Frank Luther Mott',B('Neff Hall',330,-945),['Frank Luther Mott, dean of journalism here.','I won a Pulitzer Prize for my history of American magazines. Yes, magazines.']],
+   ['g','Don Faurot',B('Faurot Field',-104,377),['Don Faurot. I coached Missouri football and drew up the Split-T formation in 1941.','They named the field after me. Run the option, tiger!']],
+   ['g','Arvarh Strickland',B('Strickland Hall',341,-375),['Arvarh Strickland, historian. In 1969 I became the first African American professor at Mizzou.','This hall carries my name now. History is made by people who show up.']],
+   ['g','Elmer Ellis',B('Ellis Library',470,-556),['Elmer Ellis. I was a historian, then president of this university from 1955 to 1966.','The library carries my name. Return your books on time.']],
+   ['g','Richard Henry Jesse',B('Jesse Hall',284,-662),['Richard Henry Jesse, president from 1891 to 1908.','After the 1892 fire took Academic Hall, we rebuilt the campus around those six columns.']],
+   ['g','Mark Twain',B('Jesse Hall',284,-662),['Samuel Clemens here. You may know me as Mark Twain.','This university gave me an honorary degree in 1902. Not bad for a riverboat pilot from Hannibal.']],
+   ['g','Louise Stanley',B('Stanley Hall',682,-597),['Louise Stanley. I led home economics here from 1911, studying nutrition and food.','In 1923 I went to Washington to run the new USDA Bureau of Home Economics. This hall is named for me.']],
+   ['g','Marie Louise Hunter Gwynn',B('Gwynn Hall',630,-599),['Gwynn Hall carries my name. It opened in 1920 as the Home Economics Building.','Mind the stairs. They are older than your grandparents.']],
+   ['g','Herman Schlundt',B('Schlundt Hall',773,-620),['Herman Schlundt. I chaired Chemistry here and spent my career studying radium and radioactivity.','Don\'t lick the paintbrushes. Trust me on that one.']],
+   ['g','Paul Schweitzer',B('Schweitzer Hall',831,-650),['Paul Schweitzer. I was the first full-time professor of chemistry here and led Agricultural Chemistry.','Soil, feed, fertilizer: if a farm could measure it, we analysed it.']],
+   ['g','C. H. Eckles',B('Eckles Hall',1010,-269),['C. H. Eckles. I chaired Dairy Husbandry from 1901 to 1919.','Ask me about cows. Seriously, anything.']],
+   ['g','Samuel Brody',B('Eckles Hall',1010,-269),['Samuel Brody. I measured how animals use energy as they grow.','My book Bioenergetics and Growth came out in 1945. A mouse and an elephant follow the same curve.']],
+   ['g','J. C. Whitten',B('Whitten Hall',587,-716),['J. C. Whitten. I taught agriculture here from 1894 to 1918, mostly fruit trees.','Whitten Hall is named for me. Plant an apple tree before you graduate.']],
+   ['g','John Pickard',B('Pickard Hall',337,-825),['John Pickard. I taught Greek and led classical archaeology and art history here.','Pickard Hall carries my name. My plaster gods used to fill these rooms.']],
+   ['g','Oliver M. Stewart',B('Stewart Hall',664,-648),['Oliver M. Stewart. I chaired the Physics Department.','Stewart Hall is named for me. Gravity still works, by the way. Try jumping.']],
+   ['g','Jeremiah Sanborn',B('Sanborn Field',934,-347),['J. W. Sanborn. I started this research field in 1888.','Some of these plots have been farmed and measured ever since. Don\'t trample the wheat.']],
+   ['g','William Albrecht',B('Sanborn Field',934,-347),['William Albrecht, soil scientist.','I studied how the soil feeds the crops and the crops feed us. Healthy soil, healthy tigers.']],
+   ['g','Winterton Curtis',B('Lefevre Hall',783,-750),['Winterton Curtis, zoologist.','In 1925 I went to Dayton, Tennessee, as an expert witness for evolution at the Scopes trial.']],
+   ['g','John Neihardt',B('Tate Hall',339,-603),['John Neihardt, poet. I taught here late in my life.','I wrote Black Elk Speaks, published in 1932. Listen more than you talk.']],
+   ['g','Thorstein Veblen',B('Francis Quadrangle',315,-735),['Thorstein Veblen, economist. I taught at Missouri from 1911 to 1918.','I coined the phrase conspicuous consumption. Nice fur, by the way.']],
+   ['m','Nobel medallion',B('Tucker Hall',654,-489),['Not a ghost: George P. Smith is alive and well.','He developed phage display in MU\'s Biological Sciences and shared the 2018 Nobel Prize in Chemistry.']],
+   ['v','the Columns',{b:'The Columns',x:279,z:-772,fixed:1},['A voice from the stone: Academic Hall burned here on January 9, 1892.','Only we six columns were left standing. Students still walk through us on their first day and their last.']],
+   ['p','Vinny',{b:'Hamilton Way',x:640,z:-990,road:1},['Whoa, a tiger. Peace, man. You play chess?','The Sicilian Defense is like a build-up before the drop. Tension, tension, tension... then release.','Last night\'s set had this bassline, man. It was like castling queenside. Pure safety, then chaos.','Knights move in an L. Basslines move in your soul.','Catch you at the next show, little dude. Bring a board.']]];
+  const N=LIST.length;
+  // a public spot on a walk near the building, away from other eggs
+  function spot(e){const S=window.__surfY;if(e.fixed||!S)return[e.x,e.z];
+    for(let r=e.road?2:6;r<(e.road?24:50);r+=1.5)for(let k=0;k<24;k++){const a=k/24*6.2832+r*.37,x=e.x+Math.sin(a)*r,z=e.z+Math.cos(a)*r;const d=S(x,z)-tY(x,z);
+      if(d>.03&&d<.08&&!eggs.some(g=>Math.hypot(g.x-x,g.z-z)<5)&&!solidAt(x,z,tY(x,z)+1)&&!solidAt(x+1,z,tY(x,z)+1)&&!solidAt(x-1,z,tY(x,z)+1)&&!solidAt(x,z+1,tY(x,z)+1)&&!solidAt(x,z-1,tY(x,z)+1))return[x,z]}
+    return[e.x+(e.road?0:8),e.z+(e.road?4.5:0)]}
+  function ghostMesh(){const g=new THREE.Group();const pr=[];for(let i=0;i<=10;i++){const t=i/10;pr.push(new THREE.Vector2(.08+.22*Math.sin(Math.min(1,t*1.3)*Math.PI*.55)+.04*Math.sin(t*20),.25+t*1.2))}
+    const mat=new THREE.MeshBasicMaterial({color:'#d6ecff',transparent:true,opacity:.45,depthWrite:false});const body=new THREE.Mesh(new THREE.LatheGeometry(pr,10),mat);g.add(body);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),mat);head.position.y=1.62;g.add(head);
+    for(const s of[-1,1]){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.05,.035,.6,6),mat);arm.position.set(s*.3,1.15,.05);arm.rotation.z=s*.5;arm.rotation.x=-.4;g.add(arm)}
+    const em=new THREE.MeshBasicMaterial({color:'#1b2433',transparent:true,opacity:.8,depthWrite:false});for(const s of[-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.03,6,4),em);eye.position.set(s*.07,1.65,.18);g.add(eye)}
+    const halo=new THREE.Mesh(new THREE.SphereGeometry(.75,12,8),new THREE.MeshBasicMaterial({color:'#9fd0ff',transparent:true,opacity:.08,depthWrite:false}));halo.position.y=1.05;halo.scale.y=1.4;g.add(halo);g.userData.mats=[mat,halo.material];return g}
+  function medalMesh(){const g=new THREE.Group();const m=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.06,20),new THREE.MeshLambertMaterial({color:'#e6b93c',emissive:'#5a3d05'}));m.rotation.x=Math.PI/2;m.position.y=1.4;g.add(m);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.36,.03,6,20),new THREE.MeshLambertMaterial({color:'#fff1b0',emissive:'#6b5210'}));ring.position.y=1.4;g.add(ring);g.userData.spin=g;return g}
+  function voiceMesh(){const g=new THREE.Group();const m=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),new THREE.MeshBasicMaterial({color:'#ffe9a8',transparent:true,opacity:.55,depthWrite:false}));m.position.y=1.2;g.add(m);g.userData.mats=[m.material];return g}
+  function tex(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;return t}
+  function vinnyMesh(){const g=new THREE.Group();const L=(c)=>new THREE.MeshLambertMaterial({color:c});
+    const tie=tex(64,64,(x,w,h)=>{const C=['#e8443a','#f39a2b','#f5d33a','#4cbf5a','#3a8de0','#8f55d6'];for(let r=40;r>0;r-=5){x.fillStyle=C[(r/5|0)%C.length];x.beginPath();x.arc(32+Math.sin(r)*3,32,r,0,7);x.fill()}});
+    const box=(w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b};
+    const jeans=L('#4a6a9a'),skin=L('#d9a27c'),hair=L('#6b4527');
+    box(.16,.82,.18,jeans,-.1,.41,0);box(.16,.82,.18,jeans,.1,.41,0);box(.2,.08,.28,L('#7a5232'),-.1,.04,.04);box(.2,.08,.28,L('#7a5232'),.1,.04,.04);
+    box(.46,.62,.26,new THREE.MeshLambertMaterial({map:tie}),0,1.13,0);
+    for(const s of[-1,1]){const a=box(.12,.56,.12,new THREE.MeshLambertMaterial({map:tie}),s*.3,1.1,0);a.rotation.z=s*.12}
+    box(.11,.12,.11,skin,-.32,.78,0);box(.11,.12,.11,skin,.32,.78,0);
+    box(.28,.3,.28,skin,0,1.6,0);box(.34,.5,.12,hair,0,1.45,-.14);box(.32,.08,.32,hair,0,1.78,0);box(.2,.14,.04,hair,0,1.47,.15);
+    box(.33,.05,.31,L('#d8432f'),0,1.7,0);box(.24,.06,.02,L('#151515'),0,1.62,.15);
+    return g}
+  function build(){built=true;
+    // brick paving: draped grids over the plaza rectangles, above the walks and below the road
+    const brick=tex(128,128,(x,w,h)=>{x.fillStyle='#8a6a58';x.fillRect(0,0,w,h);const C=['#9b4a36','#a8543c','#8f4231','#b0603f','#96503a'];let n=0;for(let r=0;r<16;r++)for(let k=-1;k<9;k++){x.fillStyle=C[(r*7+k*3+n++)%5];x.fillRect(k*16+(r&1)*8+1,r*8+1,14,6)}});
+    brick.wrapS=brick.wrapT=THREE.RepeatWrapping;
+    const bm=new THREE.MeshLambertMaterial({map:brick,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    for(const r of PLAZA){const nx=Math.ceil((r[2]-r[0])/1.5),nz=Math.ceil((r[3]-r[1])/1.5),P=[],UV=[],IX=[];
+      for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){const X=r[0]+(r[2]-r[0])*i/nx,Z=r[1]+(r[3]-r[1])*j/nz;P.push(X,tY(X,Z)+.075,Z);UV.push(X/2.4,Z/2.4)}
+      for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const a=i*(nz+1)+j,b=a+nz+1;IX.push(a,a+1,b,b,a+1,b+1)}
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));geo.setIndex(IX);geo.computeVertexNormals();
+      const m=new THREE.Mesh(geo,bm);m.receiveShadow=true;scene.add(m)}
+    const S0=window.__surfY;if(S0)window.__surfY=(x,z)=>{const s=S0(x,z);return inPlaza(x,z)?Math.max(s,tY(x,z)+.078):s};
+    const sf=window.__surf;if(sf)window.__surf=(x,z)=>inPlaza(x,z)?'pave':sf(x,z);
+    for(let i=0;i<N;i++){const[k,n,e,lines]=LIST[i];const[x,z]=spot(e);const m=k==='g'?ghostMesh():k==='m'?medalMesh():k==='v'?voiceMesh():vinnyMesh();
+      m.position.set(x,tY(x,z),z);scene.add(m);eggs.push({i,k,n,x,z,m,lines,li:0,ph:i*1.7,at:e.b})}
+    window.__eggs=eggs.map(g=>[g.n,g.at,Math.round(g.x),Math.round(g.z)])}
+  function near(x,z){let b=null,bd=3.2;for(const g of eggs){const d=Math.hypot(g.x-x,g.z-z);if(d<bd){bd=d;b=g}}return b}
+  function talk(x,z){const g=near(x,z);if(!g)return false;const t=g.lines[g.li%g.lines.length];g.li++;
+    if(life&&life.bubble)life.bubble('egg'+g.i,t,()=>[g.x,tY(g.x,g.z)+(g.k==='p'?2.15:g.k==='v'?1.7:2.1),g.z],Math.max(4500,t.length*70));
+    if(!found.has(g.n)){found.add(g.n);try{localStorage.setItem('mz-eggs',JSON.stringify([...found]))}catch(e){}if(typeof toast==='function')toast('Easter egg found: '+g.n+' ('+found.size+' of '+N+')')}
+    return true}
+  function tick(dt){if(!built){if(!window.__surfY||!life)return;build()}T+=dt;const night=typeof ENVU!=='undefined'&&ENVU.uLamp?ENVU.uLamp.value:0;
+    for(const g of eggs){const d=Math.hypot(g.x-cam.x,g.z-cam.z);g.m.visible=d<160;if(!g.m.visible)continue;const y=tY(g.x,g.z);
+      if(g.k==='g'){g.m.position.y=y+.15+.12*Math.sin(T*1.3+g.ph);const op=.3+.35*night+(d<12?.1:0);g.m.userData.mats[0].opacity=op;g.m.userData.mats[1].opacity=op*.2}
+      else if(g.k==='m'){g.m.position.y=y+.1*Math.sin(T*1.6+g.ph);g.m.rotation.y=T*1.2}
+      else if(g.k==='v'){g.m.position.y=y+.15*Math.sin(T*2+g.ph);g.m.userData.mats[0].opacity=.25+.45*night}
+      else g.m.position.y=y+.02*Math.sin(T*2.4);
+      if(g.k!=='m'&&d<14)g.m.rotation.y=Math.atan2(cam.x-g.x,cam.z-g.z)+(g.k==='p'?.15*Math.sin(T*.9):0)}}
+  return{tick,near,talk,count:()=>N,found:()=>found.size}})();
 function sendChat(m,qid){const TT=t=>{if(typeof toast==='function')toast(t);else chatLog('·',t)};if(qid===undefined){const f=FILTER24.chat(m);if(!f.ok){if(f.why)TT(f.why);return}m=f.text;const now=Date.now();const C=NET.cl||(NET.cl={t:[],last:'',lt:0});C.t=C.t.filter(t=>now-t<20000);if(C.t.length&&now-C.t[C.t.length-1]<1500){TT('Slow down: one message every 1.5 seconds.');return}if(C.t.length>=5){TT('Chat limit: 5 messages every 20 seconds.');return}if(m===C.last&&now-C.lt<30000){TT('You just said that.');return}C.t.push(now);C.last=m;C.lt=now}else{m=clean(m).trim();if(!m)return}const ts=Date.now();if(qid!==undefined)NET.qc=[qid,ts];else NET.say={m,ts};chatLog('You',m);if(life&&mode==='walk')life.sayMe(m,7000);if(life&&/^\s*m+i+z+\b/i.test(m))life.miz(cam.x,cam.z);
   if(!NET.ok&&NET.log.length<2)chatLog('·','You are the only tiger here right now. Share this page to explore together.')}
 
@@ -1450,7 +1541,7 @@ const IN=(()=>{const IX=468,IZ=-372,IY=1400;let D=null,grp=null,on=false,cool=0,
   function act(a){if(a==='exit')leave();else if(a==='ward')WARD.open();else if(a==='coffee'){if(life)life.sayMe('One iced coffee, please!',3500);toast('Coffee in paw. Thanks!')}else if(a==='snack'){if(life)life.sayMe('Pretzel bites, please!',3500);toast('Snack time.')}}
   // E: enter / exit / use; returns true when it did something, so E falls back to sitting on a bench outside
   function use(){if(mode!=='walk')return false;if(on){if(ME.sit){standUp();return true}const t=near();if(t){act(t[4]);return true}const s=seatNear();if(s){ME.sit={x:s[0],z:s[2],yaw:s[3]};cam.x=s[0];cam.z=s[2];cam.vx=cam.vz=0;ME.jy=0;return true}return false}
-    const d=door();if(Math.hypot(cam.x-(d.x+d.nx*1.2),cam.z-(d.z+d.nz*1.2))<3.2){enter();return true}return false}
+    const d=door();if(Math.hypot(cam.x-(d.x+d.nx*1.2),cam.z-(d.z+d.nz*1.2))<3.2){enter();return true}if(EGG26.talk(cam.x,cam.z))return true;return false}
   function prompt(t,k){if(!pEl){pEl=document.getElementById('prompt')}if(!pEl)return;const s=t?k+'|'+t:'';if(s===pTxt)return;pTxt=s;if(!t){pEl.hidden=true;return}pEl.hidden=false;pEl.innerHTML='<kbd></kbd><span></span>';pEl.firstChild.textContent=k;pEl.lastChild.textContent=t}
   function tick(dt){cool=Math.max(0,cool-dt);
     if(on){rain.visible=false;snow.visible=false;if(fire)fire.material.color.setHSL(.07,1,.5+.08*Math.sin(performance.now()*.011)+.05*Math.sin(performance.now()*.023));
@@ -1463,6 +1554,7 @@ const IN=(()=>{const IX=468,IZ=-372,IY=1400;let D=null,grp=null,on=false,cool=0,
     if(ME.ride==='car'){prompt('');return}
     const d=door();if(cool<=0&&Math.hypot(cam.x-(d.x+d.nx*1.2),cam.z-(d.z+d.nz*1.2))<3.2){prompt('Enter MU Student Center','E');return}
     if(ME.ride!=='foot'){prompt('');return}
+    {const g=EGG26.near(cam.x,cam.z);if(g){prompt('Talk to '+g.n,'E');return}}
     if(ME.sit){prompt('Stand up','E');return}
     if(life&&life.benches){for(const b of life.benches)if(Math.abs(b[0]-cam.x)<3&&Math.abs(b[2]-cam.z)<3&&Math.hypot(b[0]-cam.x,b[2]-cam.z)<3){prompt('Sit on bench','E');return}}
     if(life&&life.bikeNear&&life.bikeNear(cam.x,cam.z,3.2)>=0){prompt('Ride bike','E');return}
@@ -2730,7 +2822,7 @@ function build(D){
        PV.set(p[0],p[1],p[2]);const d=PV.distanceTo(camera.position);PV.project(camera);if(PV.z>1||d>(b.key[0]==='n'?90:40)||Math.abs(PV.x)>1.05||Math.abs(PV.y)>1.05){b.el.style.visibility='hidden';continue}
        b.el.style.visibility='';b.el.style.transform='translate('+((PV.x*.5+.5)*innerWidth).toFixed(1)+'px,'+((-PV.y*.5+.5)*innerHeight).toFixed(1)+'px) translate(-50%,-100%)'}};
    const meY=()=>groundAt(cam.x,cam.z)+(ME.ride==='car'?2.1:ME.sit?1.7:2.25)+ME.jy;
-   L.sayMe=(t,ms)=>bubble('me',t,()=>mode==='walk'?[cam.x,meY(),cam.z]:null,ms||4500,'me');
+   L.bubble=bubble;L.sayMe=(t,ms)=>bubble('me',t,()=>mode==='walk'?[cam.x,meY(),cam.z]:null,ms||4500,'me');
    // people nearby, as [key, kind, live position]
    const near=(px,pz,r,skip)=>{const out=[];for(let i=0;i<people.length;i++){const a=people[i];if(a.px===undefined)continue;const d=Math.hypot(a.px-px,a.pz-pz);if(d<r&&!(skip&&skip('p'+i)))out.push([d,'p'+i,a.jog?'jog':a.dog>=0?'dog':'walk',()=>[people[i].px,tY(people[i].px,people[i].pz)+1.95,people[i].pz]])}
      for(const k in GR)for(let j=0;j<GR[k];j++){const id=gStart[k]+j,A=actors[id];if(!A.on)continue;const d=Math.hypot(A.x-px,A.z-pz);if(d<r&&!(skip&&skip('a'+id)))out.push([d,'a'+id,k,()=>A.on?[A.x,A.y+(k==='bench'?1.5:1.95),A.z]:null])}
@@ -3174,7 +3266,7 @@ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);EN
   PERF.f++;PERF.t+=dt;if(PERF.t>2){const fps=PERF.f/PERF.t;PERF.f=0;PERF.t=0;if(!navigator.webdriver){const mx=RETRO.on?Math.min(.36,TIER.T.pr):Math.min(devicePixelRatio,TIER.T.pr),lo=RETRO.on?.24:.7;let pr=renderer.getPixelRatio();
     if(fps<38&&pr>lo){renderer.setPixelRatio(Math.max(lo,pr-(RETRO.on?.05:.15)));resize()}else if(fps>56&&pr<mx){renderer.setPixelRatio(Math.min(mx,pr+(RETRO.on?.04:.1)));resize()}}}
   PERF.sf=(PERF.sf+1)%2;renderer.shadowMap.needsUpdate=PERF.sf===0;
-  renderer.info.reset();GHX.tick(dt);CTRL.tick(dt);THEME.tick(dt);IN.tick(dt);INK.render();window.__calls=renderer.info.render.calls;perfTick(now,dt);fr++;ft+=dt;if(ft>1){$('fps').textContent=Math.round(fr/ft)+' fps';fr=0;ft=0}
+  renderer.info.reset();GHX.tick(dt);CTRL.tick(dt);THEME.tick(dt);IN.tick(dt);EGG26.tick(dt);INK.render();window.__calls=renderer.info.render.calls;perfTick(now,dt);fr++;ft+=dt;if(ft>1){$('fps').textContent=Math.round(fr/ft)+' fps';fr=0;ft=0}
   requestAnimationFrame(frame)}
 
 loadData().then(D=>{$('lmsg').textContent='Building campus…';return new Promise(r=>setTimeout(()=>r(D),30))}).then(D=>{
