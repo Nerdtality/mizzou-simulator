@@ -1556,7 +1556,9 @@ function shrubGeo3(v){const P=[];let s=31+v*977;const R=()=>(s=s*16807%214748364
   return merge2(P,['position','color','uv'])}
 
 // open walk-through archways (east-west passages): Memorial Union Tower (no doors; names carved inside), Journalism Tower archway off 9th St
-const ARCH={'Memorial Union Tower':{w:4.6,h:7.1,k:9.6},'Journalism Tower':{w:3.4,h:3.8,k:5.4}};
+const ARCH={'Memorial Union Tower':{w:4.6,h:7.1,k:9.6,a:[565,-637.5],b:[592,-637.5]},'Journalism Tower':{w:3.4,h:3.8,k:5.4,a:[338,-927.5],b:[353.5,-941.5]}};
+const ARCHHOST={'Walter Williams Hall':'Journalism Tower'};
+function inArch(A,x,z){const dx=A.b[0]-A.a[0],dz=A.b[1]-A.a[1],L=Math.hypot(dx,dz);const u=((x-A.a[0])*dx+(z-A.a[1])*dz)/L,v=Math.abs((x-A.a[0])*dz-(z-A.a[1])*dx)/L;return u>=0&&u<=L&&v<A.w/2+.3}
 /* ---------- v17: comic-ink look, painterly version — soft toon ramp, world-space colour variation (weathering, warm light / cool shade,
    distance haze) so surfaces are not flat, and thin one-sided outlines (only the pixel on the near object is inked; close-up lines are
    tinted, not black). Runs as one full-screen pass at the (low, pixelated) drawing-buffer size. ---------- */
@@ -1728,7 +1730,7 @@ const IN=(()=>{const IX=468,IZ=-372,IY=1400;let D=null,grp=null,on=false,cool=0,
     if(ELL29.nearDoor()){prompt('Enter Ellis Library','E');return}const d=door();if(cool<=0&&Math.hypot(cam.x-(d.x+d.nx*1.2),cam.z-(d.z+d.nz*1.2))<3.2){prompt('Enter MU Student Center','E');return}
     if(ME.ride!=='foot'){prompt('');return}
     {const s=SHOP27.near(cam.x,cam.z);if(s){prompt(SHOP27.label(s),'E');return}}
-    {const g=EGG26.near(cam.x,cam.z);if(g){prompt('Talk to '+g.n,'E');return}}
+    {const g=EGG26.near(cam.x,cam.z);if(g){prompt('Talk','E');return}}
     if(ME.sit){prompt('Stand up','E');return}
     if(life&&life.benches){for(const b of life.benches)if(Math.abs(b[0]-cam.x)<3&&Math.abs(b[2]-cam.z)<3&&Math.hypot(b[0]-cam.x,b[2]-cam.z)<3){prompt('Sit on bench','E');return}}
     if(life&&life.bikeNear&&life.bikeNear(cam.x,cam.z,3.2)>=0){prompt('Ride bike','E');return}
@@ -2253,7 +2255,7 @@ function build(D){
   const roadDist=(x,z,footOnly)=>{let best=1e9;const i0=Math.floor(x/RC),j0=Math.floor(z/RC);for(let i=i0-2;i<=i0+2;i++)for(let j=j0-2;j<=j0+2;j++){const l=RH.get(i+','+j);if(!l)continue;
       for(const p of l){if(footOnly===1&&!p[3])continue;if(footOnly===2&&p[3])continue;const d=Math.hypot(p[0]-x,p[1]-z)-p[2];if(d<best)best=d}}return best};
   const onPave=(x,z)=>roadDist(x,z)<0.8;
-  const inAnyBuilding=(x,z)=>{const l=cellIdx.get(Math.floor(x/CELL)+','+Math.floor(z/CELL));if(!l)return false;for(const b of l)if(inside(b.pts,x,z))return true;return false};
+  const inAnyBuilding=(x,z)=>{const l=cellIdx.get(Math.floor(x/CELL)+','+Math.floor(z/CELL));if(!l)return false;for(const b of l)if(inside(b.pts,x,z)&&!(b.ax&&inArch(b.ax,x,z)))return true;return false};
 
   reseed('buildings: one merged flatsh');/* --- buildings: one merged flat-shaded mesh with procedural windows --- */
   const BP=[],BC=[],BN=[],BW=[];const tmpA=new THREE.Vector3(),tmpB=new THREE.Vector3(),tmpN=new THREE.Vector3();
@@ -2324,15 +2326,22 @@ function build(D){
     for(const sv of[1,-1]){const p=X(uc,vc+sv*(D/2+.06));
       for(const du of[-2.3,0,2.3]){const q=X(uc+du,vc+sv*(D/2+.06));box(q[0],top-15,q[1],1.0,10,.25,rot,dk,dk)}}
     for(const su of[1,-1])for(const dv of[-1.6,1.6]){const q=X(uc+su*(W/2+.06),vc+dv);box(q[0],top-15,q[1],.25,10,1.0,rot,dk,dk)}}
-  function archZ(pts){let z=0;for(const p of pts)z+=p[1];return z/pts.length}
-  function archWall(pts,a,c,L,want,y0,yt,g0,bot,top,name){const A=ARCH[name];if(Math.abs(want[0])/L<.7)return false;const ez=(c[1]-a[1])/L,ex=(c[0]-a[0])/L;if(Math.abs(ez)<.5)return false;const hw=A.w/2;let t=(archZ(pts)-a[1])/ez;t=Math.max(hw+.4,Math.min(L-hw-.4,t));
+  function archLine(A){const dx=A.b[0]-A.a[0],dz=A.b[1]-A.a[1],L=Math.hypot(dx,dz);return{x:A.a[0],z:A.a[1],dx:dx/L,dz:dz/L}}
+  // where the walk line crosses wall a->c: t along the wall, sin of the crossing angle
+  function archHit(A,a,c,L){const P=archLine(A);const ex=(c[0]-a[0])/L,ez=(c[1]-a[1])/L;const den=ex*P.dz-ez*P.dx;if(Math.abs(den)<.45)return null;
+    const qx=P.x-a[0],qz=P.z-a[1];const t=(qx*P.dz-qz*P.dx)/den;if(t<0||t>L)return null;const s=(t*ex-qx)*P.dx+(t*ez-qz)*P.dz;if(s<0||s>Math.hypot(A.b[0]-A.a[0],A.b[1]-A.a[1]))return null;return{t,sin:Math.abs(den),ex,ez,s}}
+  function archWall(pts,a,c,L,want,y0,yt,g0,bot,top,name){const A=ARCH[name];const H=archHit(A,a,c,L);if(!H)return false;const hw=A.w/2/H.sin;if(L<2*hw+.8)return false;
+    const t=Math.max(hw+.4,Math.min(L-hw-.4,H.t)),ex=H.ex,ez=H.ez;
     const P=t2=>[a[0]+ex*t2,a[1]+ez*t2];const l=P(t-hw),r=P(t+hw),m=P(t);const ya=g0+A.h,yk=g0+A.k;
     quad([a[0],y0,a[1]],[l[0],y0,l[1]],[l[0],yt,l[1]],[a[0],yt,a[1]],bot,top,want,null);quad([r[0],y0,r[1]],[c[0],y0,c[1]],[c[0],yt,c[1]],[r[0],yt,r[1]],bot,top,want,null);
     quad([l[0],yk,l[1]],[r[0],yk,r[1]],[r[0],yt,r[1]],[l[0],yt,l[1]],top,top,want,null);tri([l[0],ya,l[1]],[m[0],yk,m[1]],[l[0],yk,l[1]],top,top,top,want);tri([r[0],ya,r[1]],[r[0],yk,r[1]],[m[0],yk,m[1]],top,top,top,want);return true}
-  function addPassage(pts,g0,name){const A=ARCH[name];let x0=1e9,x1=-1e9;for(const p of pts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])}const zc=archZ(pts),hw=A.w/2,st=C('#cbbd9c'),cl=C('#9c8f74');
-    for(const s of[-1,1])box((x0+x1)/2,g0-.5,zc+s*(hw+.16),x1-x0+.2,A.k+.5,.3,0,st,st);box((x0+x1)/2,g0+A.k-.05,zc,x1-x0+.2,.5,A.w+.6,0,cl,cl);
-    let z0=1e9,z1=-1e9;for(const p of pts){z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}
-    for(let x=x0+.5;x<x1;x+=1)for(let z=z0+.5;z<z1;z+=1){if(Math.abs(z-zc)<hw+.45||!inside(pts,x,z))continue;OBST.add(x,z,.72,40,g0-1)}}
+  // the passage: lined side walls and a ceiling along the walk line from wall to wall; the rest of the footprint is solid
+  function addPassage(pts,g0,name){const A=ARCH[name],P=archLine(A),hw=A.w/2,st=C('#cbbd9c'),cl=C('#9c8f74');let s0=1e9,s1=-1e9;
+    for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<.01)continue;const H=archHit(A,a,c,L);if(H){s0=Math.min(s0,H.s);s1=Math.max(s1,H.s)}}
+    if(!(s1>s0))return;const len=s1-s0+.2,sm=(s0+s1)/2,mx=P.x+P.dx*sm,mz=P.z+P.dz*sm,rot=Math.atan2(P.dz,P.dx),nx=-P.dz,nz=P.dx;
+    for(const s of[-1,1])box(mx+nx*s*(hw+.16),g0-.5,mz+nz*s*(hw+.16),len,A.k+.5,.3,rot,st,st);box(mx,g0+A.k-.05,mz,len,.5,A.w+.6,rot,cl,cl);
+    let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of pts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}
+    for(let x=x0+.5;x<x1;x+=1)for(let z=z0+.5;z<z1;z+=1){if(Math.abs((x-P.x)*nx+(z-P.z)*nz)<hw+.45||!inside(pts,x,z))continue;OBST.add(x,z,.72,40,g0-1)}}
   function addEllisCols(pts,g0,top,sgn){let best=null;for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<12)continue;const nz=-(c[0]-a[0])*sgn/L;if(nz<-.75&&(!best||L>best.L))best={a,c,L}}
     if(!best)return;const{a,c,L}=best;const ex=(c[0]-a[0])/L,ez=(c[1]-a[1])/L,nx=(c[1]-a[1])*sgn/L,nz=-(c[0]-a[0])*sgn/L;const W=C('#efe8d8'),Wd=C('#d6ccb8');const n=Math.max(4,Math.floor(L*.55/3.3));const y0=g0+4.6,y1=top-.9;
     for(let k=0;k<n;k++){const t=L/2+(k-(n-1)/2)*3.3;const x=a[0]+ex*t+nx*1.25,z=a[1]+ez*t+nz*1.25;box(x,y0,z,1.25,.35,1.25,0,Wd);cyl(x,z,y0+.35,y1-.4,.46,.4,10,Wd,W);box(x,y1-.4,z,1.3,.4,1.3,0,W)}
@@ -2479,6 +2488,12 @@ function build(D){
       const dx=f.mx+f.nx*.08,dz=f.mz+f.nz*.08;box(dx,g0+.3,dz,1.6,2.6,.1,f.rot,C('#2b2529'),C('#2b2529'));if(S.balcony){box(cx2,g0+3.4,cz2,pw+.2,.3,d,f.rot,W);for(let i=0;i<9;i++){const u=(i/8-.5)*(pw-.4);box(f.mx+Math.cos(f.rot)*u+f.nx*(d-.15),g0+3.7,f.mz+Math.sin(f.rot)*u+f.nz*(d-.15),.08,.9,.08,f.rot,W)}box(f.mx+f.nx*(d-.15),g0+4.55,f.mz+f.nz*(d-.15),pw-.4,.1,.12,f.rot,W)}}
     if(f&&S.portico){const col=C(S.portico);const x=f.mx+f.nx*2.2,z=f.mz+f.nz*2.2;box(x,g0+3.6,z,5,.5,3.6,f.rot,col);for(const u of[-2.1,2.1]){const px=x+Math.cos(f.rot)*u+f.nx*1.3,pz=z+Math.sin(f.rot)*u+f.nz*1.3;cyl(px,pz,g0,g0+3.6,.2,.2,6,col,col)}gablePrism(x,z,f.rot,5.2,3.8,g0+4.1,1.2,col,C(S.roofCol))}
     return top}
+  {const BR=/(^bridge$|sky ?bridge|skywalk|sky ?walk)/i;const bbx=p=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[x,z]of p){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}return[x0,x1,z0,z1]};
+    const sd=(p,x,z)=>{let d=1e9;for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const ex=c[0]-a[0],ez=c[1]-a[1],L2=ex*ex+ez*ez||1;const t=Math.max(0,Math.min(1,((x-a[0])*ex+(z-a[1])*ez)/L2));d=Math.min(d,Math.hypot(a[0]+ex*t-x,a[1]+ez*t-z))}return d};
+    for(const b of D.B){if(b.mh||!(b.t==='bridge'||BR.test(b.name||'')))continue;const p=dec(b.p);if(p.length<3)continue;const bb=bbx(p);let mn=1e9;
+      for(const o of D.B){if(o===b||o.mh||o.t==='roof'||(o.h||0)<7)continue;const q=dec(o.p);const ob=bbx(q);if(ob[0]>bb[1]+2||ob[1]<bb[0]-2||ob[2]>bb[3]+2||ob[3]<bb[2]-2)continue;
+        if(p.some(([x,z])=>inside(q,x,z)||sd(q,x,z)<2))mn=Math.min(mn,o.h)}
+      const mh=Math.max(5.5,Math.min(mn<1e9?mn-5.5:b.h-4.2,b.h-4.2));b.mh=mh;b.h=mh+4.2;b.t='bridge'}}
   const signs=[];let bSeed=1;
   for(const b of D.B){
     let pts=dec(b.p);if(pts.length<3)continue;let ar=0;for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];ar+=a[0]*c[1]-c[0]*a[1]}
@@ -2507,9 +2522,9 @@ function build(D){
       const nb=Math.max(1,Math.round(L/bay));const w=style&&L>2.2?[(-nb/2)+0.5*0,nb/2+0.5*0,(y0-g0)/fh,(wallTop-(hasCornice?0.9:0)-g0)/fh,style,(bSeed*7+i*3)%211]:null;
       if(w){w[0]=0;w[1]=nb}
       const yt=hasCornice?wallTop-0.9:wallTop;
-      if(!(ARCH[name]&&L>4&&archWall(pts,a,c,L,want,y0,yt,g0,bot,top,name)))quad([a[0],y0,a[1]],[c[0],y0,c[1]],[c[0],yt,c[1]],[a[0],yt,a[1]],bot,top,want,w)}
+      {const AN=ARCH[name]?name:ARCHHOST[name];if(!(AN&&L>4&&archWall(pts,a,c,L,want,y0,yt,g0,bot,top,AN)))quad([a[0],y0,a[1]],[c[0],y0,c[1]],[c[0],yt,c[1]],[a[0],yt,a[1]],bot,top,want,w)}}
     if(hasCornice){const out=offsetRing(pts,sgn,name==='Ellis Library'?2.2:0.45);ring(out,sgn,wallTop-0.9,wallTop+0.35,shade(trim,.85),trim,false);ring(pts,sgn,wallTop,wallTop+0.35,shade(trim,.8),shade(trim,.8),true);capBetween(pts,out,wallTop+0.35,shade(trim,1.05));
-      if(!ARCH[name]){const pl=offsetRing(pts,sgn,0.25);ring(pl,sgn,g0-1,g0+0.9,shade(isBrick?C('#a89a86'):wcol,.72),shade(isBrick?C('#b8a990'):wcol,.82),false);capBetween(pts,pl,g0+0.9,shade(isBrick?C('#b8a990'):wcol,.9))}}
+      if(!ARCH[name]&&!ARCHHOST[name]){const pl=offsetRing(pts,sgn,0.25);ring(pl,sgn,g0-1,g0+0.9,shade(isBrick?C('#a89a86'):wcol,.72),shade(isBrick?C('#b8a990'):wcol,.82),false);capBetween(pts,pl,g0+0.9,shade(isBrick?C('#b8a990'):wcol,.9))}}
     const holes=b.hole?[dec(b.hole)]:[];
     if(o){const rc=MU?C('#6f7f78'):C(pick(gableCols));const {c,s,u0,u1,v0,v1}=o;const W2=(u,v)=>[u*c-v*s,u*s+v*c];const vm=(v0+v1)/2,ov=0.5;
       const q=[[u0-ov,v0-ov],[u1+ov,v0-ov],[u1+ov,v1+ov],[u0-ov,v1+ov]].map(([u,v])=>W2(u,v));const r0=W2(u0-ov,vm),r1=W2(u1+ov,vm);
@@ -2539,7 +2554,7 @@ function build(D){
     }
     if(name==='Jesse Hall')addJesse(pts,g0,cx);
     if(name==='Memorial Union Tower')addMUTower(pts,g0,wallTop);if(ARCH[name])addPassage(pts,g0,name);if(name==='Ellis Library')addEllisCols(pts,g0,wallTop,sgn);
-    const rec={pts,y0,y1:wallTop+rise+(mans?4:0),name,cx,cz,area,sgn,k,g0,wallTop,isBrick,hole:holes[0],solid:!b.mh&&b.t!=='roof'&&!holes.length&&!/bridge/i.test(name||'')&&!ARCH[name]};buildings.push(rec);
+    const rec={pts,y0,y1:wallTop+rise+(mans?4:0),name,cx,cz,area,sgn,k,g0,wallTop,isBrick,hole:holes[0],ax:ARCHHOST[name]?ARCH[ARCHHOST[name]]:null,solid:!b.mh&&b.t!=='roof'&&!holes.length&&!/bridge/i.test(name||'')&&!ARCH[name]};buildings.push(rec);
     if(SP){rec.spec=1;rec.o=!!o;const f=SP.faceRoad?frontRoad(pts,sgn):frontEdge(pts,sgn,SP.face||QUAD);const tp=applySpec(SP,rec,f,wcol,trim);rec.y1=Math.max(rec.y1,tp)}
     if(name&&!/^(Building \d+|Bridge|Well-)/.test(name))named.push(rec);
     if(rec.solid){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[x,z]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
@@ -3328,7 +3343,7 @@ function setMode(m){if(IN.on&&m!=='walk')IN.leave();mode=m;if(m!=='walk'){ME.sit
   if(m==='walk'){cam.pitch=-0.28;const p=freeSpot(cam.x,cam.z);cam.x=p[0];cam.z=p[1];camD=1}else if(cam.y<groundAt(cam.x,cam.z)+4)cam.y=groundAt(cam.x,cam.z)+6}
 $('mWalk').onclick=()=>{setMode('walk');canvas.focus()};$('mFly').onclick=()=>{setMode('fly');canvas.focus()};
 const inside=(pts,x,z)=>{let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
-function solidAt(x,z,y){const l=cellIdx.get(Math.floor(x/CELL)+','+Math.floor(z/CELL));if(!l)return false;for(const b of l)if((y===undefined||y<b.y1+1)&&inside(b.pts,x,z))return true;return false}
+function solidAt(x,z,y){const l=cellIdx.get(Math.floor(x/CELL)+','+Math.floor(z/CELL));if(!l)return false;for(const b of l)if((y===undefined||y<b.y1+1)&&inside(b.pts,x,z)&&!(b.ax&&inArch(b.ax,x,z)))return true;return false}
 function blocked(x,z,y,r){if(IN.on)return IN.hit(x,z,r);if(solidAt(x,z,y))return true;if(OBST.hit(x,z,y,r))return true;if(!(ME.ride==='skate'&&ME.jy>0)&&V24.railHit(x,z,y,r)&&!V24.railHit(cam.x,cam.z,y,r))return true;if(r)for(let a=0;a<6.28;a+=.785)if(solidAt(x+Math.cos(a)*r,z+Math.sin(a)*r,y))return true;return false}
 function freeSpot(x,z){OBST.focus(x,z);if(!blocked(x,z))return[x,z];for(let r=4;r<200;r+=4)for(let a=0;a<6.28;a+=.4){const X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(!blocked(X,Z))return[X,Z]}return[x,z]}
 function flyTo(m){setMode('fly');const L=Math.hypot(...m.from);const fx=m.from[0]/L,fz=m.from[1]/L;const gx=m.x+fx*m.dist,gz=m.z+fz*m.dist;const ty=groundAt(m.x,m.z);
