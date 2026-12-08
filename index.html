@@ -1208,6 +1208,7 @@ const STREAM={CH:128,cs:QS('cs')||256,cst:QS('cst')||512,pi:1e9,pj:1e9,ai:1e9,aj
    - map-wide meshes (terrain, buildings, roads, paths: anything big in the scene at finish()) are split per tile, sharing the original
      vertex buffers. A mesh may carry userData.wg={key,keep,far}: per-vertex tile keys, per-vertex "keep when far" flags and per-tile
      far geometry; past FAR_R such a tile draws its far geometry plus the kept triangles instead of everything.
+   - lod(levels,radii) registers a tile drawn at several levels of detail (terrain): level k is shown beyond radii[k-1].
    - bake(obj) merges a small static object (a mesh or a group) into its tile's batch for its material, one draw per tile × material.
      Plain-colour Lambert parts share one vertex-colour material. Returns a handle: hide(), show(), place(x,y,z,yaw).
    - inst(geo,mat,o) is an InstancedMesh split per tile; fill(n,f) lays the instances out again (f(i,M,C) writes the matrix and colour,
@@ -1228,7 +1229,7 @@ const WG=(()=>{const TS=256,FAR_R=450,TILES=[],v=new THREE.Vector3(),tk=(x,z)=>M
     for(const[k,L]of bins){const m=copyMesh(o,subset(g,L)),box=m.geometry.boundingBox.clone(),far=[];
       if(W.far){const fg=W.far.get(k);if(fg){fg.computeBoundingBox();fg.computeBoundingSphere();box.union(fg.boundingBox);far.push(copyMesh(o,fg))}
         const K=keep.get(k);if(K)far.push(copyMesh(o,subset(g,K)));for(const f of far){f.castShadow=o.castShadow;f.visible=false}}
-      TILES.push({m,far:W.far?far:null,box,src:o})}
+      TILES.push({m,lv:W.far?[[m],far]:null,r:[FAR_R],box,src:o})}
     scene.remove(o);return true}
   const NOKEY=0x7fffffff;
   /* bake: parts are kept in object space so a handle can move the object; the batch holds them in world space */
@@ -1257,7 +1258,7 @@ const WG=(()=>{const TS=256,FAR_R=450,TILES=[],v=new THREE.Vector3(),tk=(x,z)=>M
   function flush(){for(const[,B]of pend){const p0=B.parts[0],names=Object.keys(p0.g.attributes);let n=0;for(const p of B.parts)n+=p.g.attributes.position.count;
       const g=new THREE.BufferGeometry();for(const nm of names){const s=p0.g.attributes[nm].itemSize;g.setAttribute(nm,new THREE.BufferAttribute(new Float32Array(n*s),s))}
       const m=new THREE.Mesh(g,p0.mat);m.castShadow=p0.cast;m.receiveShadow=p0.recv;m.renderOrder=p0.order;m.matrixAutoUpdate=false;m.updateMatrixWorld(true);scene.add(m);
-      const T={m,far:null,box:new THREE.Box3(),src:null};TILES.push(T);let o=0;
+      const T={m,box:new THREE.Box3(),src:null};TILES.push(T);let o=0;
       for(const p of B.parts){for(const nm of names)if(nm!=='position'&&nm!=='normal')g.attributes[nm].array.set(p.g.attributes[nm].array,o*g.attributes[nm].itemSize);p.mesh=m;p.start=o;p.tile=T;o+=p.g.attributes.position.count}}
     pend.clear();done=true;const acc=new Set();for(const h of fresh)write(h,h.hidden?zero(h.M):h.M,acc);bounds(acc);fresh=[]}
   /* tiled instances */
@@ -1268,11 +1269,13 @@ const WG=(()=>{const TS=256,FAR_R=450,TILES=[],v=new THREE.Vector3(),tk=(x,z)=>M
         for(const[k,e]of T)if(!bins.has(k))e.m.count=0;
         for(const[k,L]of bins){const cnt=L.length/2;let e=T.get(k);
           if(!e||e.cap<cnt){const m=new THREE.InstancedMesh(geo,mat,cnt);m.castShadow=!!o.cast;m.receiveShadow=o.recv!==false;if(o.depth)m.customDepthMaterial=o.depth;m.matrixAutoUpdate=false;scene.add(m);
-            if(e){scene.remove(e.m);e.m.dispose();e.m=m;e.cap=cnt}else{e={m,cap:cnt,far:null,box:new THREE.Box3(),src:null,inst:api};T.set(k,e);TILES.push(e)}}
+            if(e){scene.remove(e.m);e.m.dispose();e.m=m;e.cap=cnt}else{e={m,cap:cnt,box:new THREE.Box3(),src:null,inst:api};T.set(k,e);TILES.push(e)}}
           const m=e.m;for(let i=0;i<cnt;i++){m.instanceMatrix.array.set(L[i*2],i*16);if(o.color){C.fromArray(L[i*2+1]);m.setColorAt(i,C)}}
           m.count=cnt;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingBox();m.computeBoundingSphere();e.box.copy(m.boundingBox)}
         api.visible=vis}};
     return api}
+  function lod(levels,radii){const box=new THREE.Box3();for(const ms of levels)for(const m of ms){m.matrixAutoUpdate=false;m.updateMatrixWorld(true);m.geometry.computeBoundingBox();
+      m.geometry.computeBoundingSphere();box.union(m.geometry.boundingBox);m.visible=false;scene.add(m)}TILES.push({m:levels[0][0],lv:levels,r:radii,box,src:null})}
   function finish(){const list=scene.children.filter(o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.geometry&&o.geometry.attributes.position&&!Array.isArray(o.material)&&o.geometry.groups.length<=1&&
       !o.geometry.morphAttributes.position&&o.position.lengthSq()===0&&o.quaternion.w===1&&o.scale.x===1&&o.scale.y===1&&o.scale.z===1);
     for(const o of list){const g=o.geometry,nt=((g.index?g.index.count:g.attributes.position.count)/3)|0;if(nt<30000||g.drawRange.start!==0||g.drawRange.count!==Infinity)continue;
@@ -1280,13 +1283,13 @@ const WG=(()=>{const TS=256,FAR_R=450,TILES=[],v=new THREE.Vector3(),tk=(x,z)=>M
     flush()}
   const fw=new THREE.Vector3();
   function cull(){const f=scene.fog?scene.fog.far:1e9;camera.updateMatrixWorld();camera.getWorldDirection(fw);const p=camera.position,fx=fw.x,fy=fw.y,fz=fw.z;
-    for(const T of TILES){const s=T.src,m=T.m;if(s&&m.material!==s.material){m.material=s.material;if(T.far)for(const x of T.far)x.material=s.material}
+    for(const T of TILES){const s=T.src,m=T.m;if(s&&m.material!==s.material){m.material=s.material;if(T.lv)for(const ms of T.lv)for(const x of ms)x.material=s.material}
       let on=s?s.visible:T.inst?T.inst.visible&&m.count>0:true;
       if(on&&m.material.fog!==false){const b=T.box;
         // nearest view depth over the tile's box (fog is linear in view depth, so the tile is invisible when even its nearest point is past fog.far)
         const md=Math.min((b.min.x-p.x)*fx,(b.max.x-p.x)*fx)+Math.min((b.min.y-p.y)*fy,(b.max.y-p.y)*fy)+Math.min((b.min.z-p.z)*fz,(b.max.z-p.z)*fz);on=md<f}
-      if(T.far){const far=on&&T.box.distanceToPoint(p)>FAR_R;m.visible=on&&!far;for(const x of T.far)x.visible=far}else m.visible=on}}
-  return{bake,inst,finish,cull,NOKEY,tk,TILES}})();
+      if(T.lv){let L=0;if(on){const d=T.box.distanceToPoint(p);while(L<T.r.length&&d>T.r[L])L++}for(let k=0;k<T.lv.length;k++)for(const x of T.lv[k])x.visible=on&&k===L}else m.visible=on}}
+  return{bake,inst,lod,finish,cull,NOKEY,tk,TILES}})();
 
 /* near-LOD pools (parked cars): items inside the tier radius are drawn by a full-detail instanced mesh, and their slots in the
    low-poly chunk meshes collapse to zero scale (same scheme as the v10 near trees) */
@@ -2330,13 +2333,18 @@ function footLampGeo(){const P=[];const k='#24211f';P.push(part(BX(.32,.32,.32,0
 function streetLampGeo(){const P=[];const k='#3a3a3c';P.push(part(BX(.45,.4,.45,0,0,0),{c:'#8a867e'}));P.push(part(new THREE.CylinderGeometry(.08,.13,7.1,8).translate(0,3.95,0),{c:k}));P.push(part(rod([0,7.2,0],[1.75,7.38,0],.05,.04,5),{c:k}));P.push(part(BX(.7,.14,.32,1.75,7.2,0),{c:k}));return merge2(P,['position','color'])}
 
 
+/* ---------- HeightField: ground height from the DEM grid. at(x,z) is exactly the surface of the full-detail (5 m) terrain mesh, same
+   triangle split, so gameplay heights never depend on which terrain level of detail is on screen. ---------- */
+const HF=(()=>{let g=null,H=null;const y=(i,j)=>H[Math.min(j,g.nz-1)*g.nx+Math.min(i,g.nx-1)];
+  return{init(grid,h){g=grid;H=h},y,at(x,z){let fx=(x-g.x0)/g.res,fz=(z-g.z0)/g.res;fx=Math.max(0,Math.min(g.nx-1.0001,fx));fz=Math.max(0,Math.min(g.nz-1.0001,fz));
+    const i=fx|0,j=fz|0,u=fx-i,v=fz-j;const a=y(i,j),b=y(i+1,j),c=y(i,j+1);if(u+v<=1)return a+(b-a)*u+(c-a)*v;const d=y(i+1,j+1);return d+(c-d)*(1-u)+(b-d)*(1-v)}}})();
+
 /* ---------- build world once data arrives ---------- */
 let G,groundAt,buildings=[],named=[],ridges=[],clouds,lampGlow,vegGroups=[];
 const WINU={uLit:{value:.12},uLitI:{value:.8}};
 function build(D){
   const g=D.grid;G=g;const Hq=b64(g.h,Uint16Array);const H=new Float32Array(Hq.length);for(let i=0;i<Hq.length;i++)H[i]=Hq[i]/10;
-  groundAt=(x,z)=>{let fx=(x-g.x0)/g.res,fz=(z-g.z0)/g.res;fx=Math.max(0,Math.min(g.nx-1.001,fx));fz=Math.max(0,Math.min(g.nz-1.001,fz));
-    const i=fx|0,j=fz|0,u=fx-i,v=fz-j,a=H[j*g.nx+i],b=H[j*g.nx+i+1],c=H[(j+1)*g.nx+i],d=H[(j+1)*g.nx+i+1];return (a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v};
+  HF.init(g,H);tY=groundAt=HF.at;
   const W=(g.nx-1)*g.res,Hh=(g.nz-1)*g.res;
 
   reseed('landcover painted onto one c');/* --- landcover painted onto one canvas, draped on terrain --- */
@@ -2362,16 +2370,31 @@ function build(D){
   draw(r=>['primary','secondary','tertiary'].includes(r.h),'rgba(241,184,45,.55)',0,.35); // centre line
   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.generateMipmaps=true;
 
-  reseed('v10: smooth terrain at the D');/* --- v10: smooth terrain at the DEM resolution (5 m) --- */
-  const st=1,tnx=Math.floor((g.nx-1)/st)+1,tnz=Math.floor((g.nz-1)/st)+1;const pos=[],uv=[];
-  const vx=i=>g.x0+i*st*g.res,vz=j=>g.z0+j*st*g.res,vy=(i,j)=>H[Math.min(j*st,g.nz-1)*g.nx+Math.min(i*st,g.nx-1)];
-  for(let j=0;j<tnz;j++)for(let i=0;i<tnx;i++){const x=vx(i),z=vz(j);pos.push(x,vy(i,j),z);uv.push((x-g.x0)/W,1-(z-g.z0)/Hh)}
-  const tix=[];for(let j=0;j<tnz-1;j++)for(let i=0;i<tnx-1;i++){const a=j*tnx+i,b=(j+1)*tnx+i,c=j*tnx+i+1,d=(j+1)*tnx+i+1;tix.push(a,b,c,c,b,d)}
-  let tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));tg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));tg.setIndex(tix);tg.computeVertexNormals();
-  tex.flipY=true;
-  const terrain=new THREE.Mesh(tg,envify(new THREE.MeshLambertMaterial({map:tex}),{key:'ter',pre:'{vec3 c=diffuseColor.rgb;float gr=smoothstep(.0,.05,c.g-max(c.r*.9,c.b*1.1));float gn=en(vWP.xz*.07)*.55+en(vWP.xz*.5)*.3+en(vWP.xz*3.)*.15;vec3 gc=c*uSeason*(.5+.38*gn);gc=mix(gc,vec3(dot(gc,vec3(.3,.59,.11))),.15);diffuseColor.rgb=mix(c,gc,gr);}'}));
-  {const SR=st*g.res;tY=(x,z)=>{let fx=(x-g.x0)/SR,fz=(z-g.z0)/SR;fx=Math.max(0,Math.min(tnx-1.0001,fx));fz=Math.max(0,Math.min(tnz-1.0001,fz));const i=fx|0,j=fz|0,u=fx-i,v=fz-j;const a=vy(i,j),b=vy(i+1,j),c=vy(i,j+1);if(u+v<=1)return a+(b-a)*u+(c-a)*v;const d=vy(i+1,j+1);return d+(c-d)*(1-u)+(b-d)*(1-v)};groundAt=tY}
-  terrain.receiveShadow=true;scene.add(terrain);
+  reseed('v10: smooth terrain at the D');/* --- v10: smooth terrain at the DEM resolution (5 m), drawn as 320 m tiles at three levels of
+     detail (5, 10, 20 m) picked per tile by distance (WorldGeometry). A coarse tile sits just
+     below the true surface so draped roads and walks never sink into it, and every tile hangs a skirt from its edges to close the gaps
+     where neighbouring levels meet. */
+  tex.flipY=true;{const nx=g.nx,nz=g.nz,R=g.res,TC=64,SKIRT=6;
+    const N=(()=>{const pos=new Float32Array(nx*nz*3);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=(j*nx+i)*3;pos[k]=g.x0+i*R;pos[k+1]=HF.y(i,j);pos[k+2]=g.z0+j*R}
+      const ix=new Uint32Array((nx-1)*(nz-1)*6);let q=0;for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+nx;ix[q++]=a;ix[q++]=b;ix[q++]=a+1;ix[q++]=a+1;ix[q++]=b;ix[q++]=b+1}
+      const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(pos,3));fg.setIndex(new THREE.BufferAttribute(ix,1));fg.computeVertexNormals();return fg.attributes.normal.array})(); // the full mesh's normals, so the 5 m level shades as before
+    const mat=envify(new THREE.MeshLambertMaterial({map:tex}),{key:'ter',pre:'{vec3 c=diffuseColor.rgb;float gr=smoothstep(.0,.05,c.g-max(c.r*.9,c.b*1.1));float gn=en(vWP.xz*.07)*.55+en(vWP.xz*.5)*.3+en(vWP.xz*3.)*.15;vec3 gc=c*uSeason*(.5+.38*gn);gc=mix(gc,vec3(dot(gc,vec3(.3,.59,.11))),.15);diffuseColor.rgb=mix(c,gc,gr);}'});
+    // coarse tiles are lowered by their worst error (drop) so they never poke above the true surface; every skirt hangs
+    // 6 m below the largest drop, so a fine tile's skirt still reaches a lowered neighbour's edge
+    const ax=(i0,j0,i1,j1,s)=>{const I=[],J=[];for(let i=i0;i<i1;i+=s)I.push(i);I.push(i1);for(let j=j0;j<j1;j+=s)J.push(j);J.push(j1);return[I,J]};
+    const dropOf=(i0,j0,i1,j1,s)=>{const[I,J]=ax(i0,j0,i1,j1,s);let drop=0;if(s>1)for(let b=0;b<J.length-1;b++)for(let a=0;a<I.length-1;a++){const ia=I[a],ib=I[a+1],ja=J[b],jb=J[b+1],h00=HF.y(ia,ja),h10=HF.y(ib,ja),h01=HF.y(ia,jb),h11=HF.y(ib,jb);
+        for(let j=ja;j<=jb;j++)for(let i=ia;i<=ib;i++){const u=(i-ia)/(ib-ia),v=(j-ja)/(jb-ja),c=u+v<=1?h00+(h10-h00)*u+(h01-h00)*v:h11+(h01-h11)*(1-u)+(h10-h11)*(1-v);drop=Math.max(drop,c-HF.y(i,j))}}return drop};
+    const DROP=new Map();let maxDrop=0;for(let j0=0;j0<nz-1;j0+=TC)for(let i0=0;i0<nx-1;i0+=TC)for(const s of[2,4]){const i1=Math.min(i0+TC,nx-1),j1=Math.min(j0+TC,nz-1),d=dropOf(i0,j0,i1,j1,s);DROP.set(i0+','+j0+','+s,d);maxDrop=Math.max(maxDrop,d)}
+    const SKD=SKIRT+maxDrop;
+    const tile=(i0,j0,i1,j1,s)=>{const[I,J]=ax(i0,j0,i1,j1,s);const drop=s>1?DROP.get(i0+','+j0+','+s):0;
+      const P=[],U=[],Nn=[],X=[];const vtx=(i,j,dy)=>{P.push(g.x0+i*R,HF.y(i,j)-drop-dy,g.z0+j*R);U.push(i*R/W,1-j*R/Hh);const k=(j*nx+i)*3;Nn.push(N[k],N[k+1],N[k+2]);return P.length/3-1};
+      for(const j of J)for(const i of I)vtx(i,j,0);const w=I.length;
+      for(let b=0;b<J.length-1;b++)for(let a=0;a<w-1;a++){const A=b*w+a,B=A+w;X.push(A,B,A+1,A+1,B,B+1)}
+      const skirt=E=>{for(let k=0;k<E.length-1;k++){const[p,q]=[E[k],E[k+1]],t0=p[2],t1=q[2],b0=vtx(p[0],p[1],SKD),b1=vtx(q[0],q[1],SKD);X.push(t0,b0,t1,t1,b0,b1,t0,t1,b0,t1,b1,b0)}};
+      skirt(I.map((i,a)=>[i,J[0],a]));skirt(I.map((i,a)=>[i,J[J.length-1],(J.length-1)*w+a]));skirt(J.map((j,b)=>[I[0],j,b*w]));skirt(J.map((j,b)=>[I[w-1],j,b*w+w-1]));
+      const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));tg.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));
+      tg.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));tg.setIndex(X);const m=new THREE.Mesh(tg,mat);m.receiveShadow=true;return m};
+    for(let j0=0;j0<nz-1;j0+=TC)for(let i0=0;i0<nx-1;i0+=TC){const i1=Math.min(i0+TC,nx-1),j1=Math.min(j0+TC,nz-1);WG.lod([[tile(i0,j0,i1,j1,1)],[tile(i0,j0,i1,j1,2)],[tile(i0,j0,i1,j1,4)]],[300,700])}}
   // outer apron so the edges sink into fog
   const apG=new THREE.PlaneGeometry(9000,9000,1,1);apG.rotateX(-Math.PI/2);const apron=new THREE.Mesh(apG,new THREE.MeshLambertMaterial({color:'#a39f58'}));apron.position.set(0,0,0);apron.receiveShadow=false;scene.add(apron);
 
