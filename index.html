@@ -540,7 +540,9 @@ function computeEnv(){const now=mizzouNow();let P,sunV=null,todName=ENV.tod;
   return{P,w,season,todName,now}}
 const greyish=(hex,k,toward)=>'#'+C(hex).lerp(C(toward||'#8e96a0'),k).getHexString();
 let rain,snow,flies,lampLights=[];
-function applyEnv(){const E=computeEnv();envState=E;let t=Object.assign({},E.P);const w=E.w;const nightK=t.night||0;
+/* tick=true (the once-a-minute live update) skips the vegetation recolour when the season has not changed */
+let seasonOn=null;
+function applyEnv(tick){const E=computeEnv();envState=E;let t=Object.assign({},E.P);const w=E.w;const nightK=t.night||0;
   if(w!=='clear'){const k=w==='cloudy'?.55:w==='rain'?.72:.62;const tow=nightK>.5?'#20263a':w==='snow'?'#b9c0c9':'#8e96a0';
     for(const key of['zen','mid','hor','fog','hemiSky','cloud'])t[key]=greyish(t[key],k,tow);t.ridge=t.ridge.map(c=>greyish(c,k*.8,tow));
     t.sunI*=w==='cloudy'?.28:w==='rain'?.12:.2;t.hemiI*=w==='cloudy'?1.25:1.15;t.fogF*=w==='cloudy'?.75:w==='rain'?.45:.4;t.fogN*=w==='cloudy'?.8:.4;
@@ -555,7 +557,7 @@ function applyEnv(){const E=computeEnv();envState=E;let t=Object.assign({},E.P);
   ENVU.uCloud.value=w==='clear'?.38:w==='cloudy'?.3:0;ENVU.uWet.value=w==='rain'?1:w==='snow'?.3:0;ENVU.uSnow.value=w==='snow'?1:(E.season==='winter'&&w!=='rain'?.0:0);
   if(rain)rain.visible=w==='rain';if(snow)snow.visible=w==='snow';
   if(lampGlow)lampGlow.meshes.forEach(m=>m.material.color.set(t.lamp>.3?'#fff3d0':'#8a8278'));
-  if(window.__applySeason)window.__applySeason(E.season,w);if(life)life.env(E);
+  if(window.__applySeason&&!(tick&&seasonOn===E.season)){seasonOn=E.season;window.__applySeason(E.season,w)}if(life)life.env(E);
   updEnvUI(E);try{localStorage.setItem('mz-env',JSON.stringify({tod:ENV.tod,weather:ENV.weather,season:ENV.season}))}catch(e){}}
 function updEnvUI(E){for(const k of['tod','weather','season'])$('e_'+k).value=ENV[k];
   const parts=[];const live=ENV.tod==='live'||ENV.weather==='live'||ENV.season==='live';
@@ -1329,14 +1331,21 @@ function carLodGeo(type){const P=[];const L=type===2?5.4:type===1?4.8:4.6,hf=L/2
   for(const x of[hf-.95,-hf+.95])add(BX(.68,.66,1.86,x,.02,0),'#161517',0);return merge2(P,['position','color','aB','aW'])}
 renderer.info.autoReset=false; // the frame resets it before the shadow pass, so the counts include shadow draws
 
+/* frame scheduler: a frame is a fixed list of named steps run in order. A step with a period runs at most once per period.
+   SCHED.time keeps a moving average of each step's cost in SCHED.ms (perf HUD and __perf().ms). */
+const SCHED=(()=>{const L=[],ms={};
+  const time=(name,f,a,b,c,d,e,g,h)=>{const t=performance.now();f(a,b,c,d,e,g,h);ms[name]=(ms[name]||0)*.95+(performance.now()-t)*.05};
+  return{ms,time,add(name,fn,every=0,t0=0){L.push({name,fn,every,t:t0})},
+    run(now,dt,rdt){for(const s of L){if(s.every){if(now-s.t<=s.every)continue;s.t=now}time(s.name,s.fn,now,dt,rdt)}}}})();
+const msTop=(pre,n)=>Object.entries(SCHED.ms).filter(([k])=>k.startsWith('sim.')===(pre==='sim')).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,v])=>k.replace('sim.','')+' '+v.toFixed(1)).join('  ');
 /* perf HUD (` key or the Perf button) and window.__perf() */
 const PH={on:false,fr:[],calls:0,tris:0,mx:0,fps:0,t0:0,last:0};
 function perfTick(now,dt){const i=renderer.info.render;PH.calls=i.calls;PH.tris=i.triangles;PH.fr.push([now,dt,i.calls,i.triangles]);while(PH.fr.length&&now-PH.fr[0][0]>1000)PH.fr.shift();
-  if(PH.on&&now-PH.last>500){PH.last=now;const p=window.__perf();$('perfhud').textContent=`${p.tier.toUpperCase()}${TIER.pref==='auto'?' (auto)':''}  ${p.fps} fps  px ${p.pr}\ncalls ${p.calls} (max ${p.maxCalls}) / ${TIERS[p.tier].dc}\ntris ${(p.tris/1e3).toFixed(0)}k / ${TIERS[p.tier].tris/1e3}k\ntex ${p.tex}  geo ${p.geo}  prog ${p.prog}${p.heapMB?'\nheap '+p.heapMB+' MB':''}\nchunks ${p.chunks}/${p.meshes}  people ${p.people}  cars ${p.cars}\nsim ring ${p.sim}  colliders ${p.colliders}`}}
+  if(PH.on&&now-PH.last>500){PH.last=now;const p=window.__perf();$('perfhud').textContent=`${p.tier.toUpperCase()}${TIER.pref==='auto'?' (auto)':''}  ${p.fps} fps  px ${p.pr}\ncalls ${p.calls} (max ${p.maxCalls}) / ${TIERS[p.tier].dc}\ntris ${(p.tris/1e3).toFixed(0)}k / ${TIERS[p.tier].tris/1e3}k\ntex ${p.tex}  geo ${p.geo}  prog ${p.prog}${p.heapMB?'\nheap '+p.heapMB+' MB':''}\nchunks ${p.chunks}/${p.meshes}  people ${p.people}  cars ${p.cars}\nsim ring ${p.sim}  colliders ${p.colliders}\nms ${msTop('frame',5)}\nsim ms ${msTop('sim',4)}`}}
 window.__perf=()=>{const m=renderer.info.memory,f=PH.fr;const n=f.length;let mx=0,st=0;for(const r of f){mx=Math.max(mx,r[2]);st+=r[1]}const pm=performance.memory;
   return{tier:TIER.name,pref:TIER.pref,auto:TIER.auto,gpu:TIER.gpu,benchMs:TIER.bench&&TIER.bench.ms,calls:PH.calls,tris:PH.tris,maxCalls:mx,tex:m.textures,geo:m.geometries,prog:renderer.info.programs?renderer.info.programs.length:0,
     fps:n>1?Math.round(n/st):0,heapMB:pm?Math.round(pm.usedJSHeapSize/1048576):null,pr:+renderer.getPixelRatio().toFixed(2),shadows:renderer.shadowMap.enabled,chunks:STREAM.vis,meshes:STREAM.total,ups:STREAM.ups,
-    people:life&&life.psel?life.psel.ix.length:0,cars:life&&life.csel?life.csel.n:0,colliders:OBST.n,sim:OBST.center().join(','),obst:OBST.st}};
+    people:life&&life.psel?life.psel.ix.length:0,cars:life&&life.csel?life.csel.n:0,colliders:OBST.n,sim:OBST.center().join(','),obst:OBST.st,ms:Object.fromEntries(Object.entries(SCHED.ms).map(([k,v])=>[k,+v.toFixed(2)]))}};
 function perfHud(v){PH.on=v===undefined?!PH.on:v;$('perfhud').hidden=!PH.on;$('perfb').setAttribute('aria-pressed',PH.on);$('perfb').textContent=PH.on?'Hide':'Show';PH.last=0}
 
 /* networking: quantized presence (chunk id + int16 cm offsets + uint8 yaw + uint8 speed), 3x3 chunk interest, <=5 Hz and only on change
@@ -3340,7 +3349,11 @@ const SIG34=(()=>{const P=[[81.4, 328.4], [864.0, 40.8], [-213.6, -748.8], [475.
          f.x=c[0]+(rnd()-.5);f.z=c[1]+(rnd()-.5);f.live=true;f.hop=0;f.yaw=rnd()*6.28}
        if(f.hop>0){f.hop-=dt;const s=2.2*dt;f.x+=Math.sin(f.yaw)*s;f.z+=Math.cos(f.yaw)*s;frog.anim(i,(.5-f.hop)*12,0,1)}else{frog.anim(i,0,0,0);if(Math.hypot(f.x-px,f.z-pz)<3.5){f.hop=.5;f.yaw=Math.atan2(f.x-px,f.z-pz)}}
        frog.set(i,f.x,tY(f.x,f.z)+(f.hop>0?Math.sin((.5-f.hop)/.5*Math.PI)*.18:0),f.z,f.yaw,1.4)}frog.A.iAnim.needsUpdate=true;frog.done()};
-   const U0=L.update;L.update=(dt,px,pz,py,walking,tigerMove,fpv)=>{U0(dt,px,pz,py,walking,tigerMove,fpv);CARS(dt,px,pz,walking);SIG34.tick(dt);ACT(dt,px,pz);SMALL(dt,px,pz)};
+   /* life runs as named stages: 'pre' stages, then the walkers, then 'post' stages in the order they were added; each is timed under sim.<name> */
+   const walkers=L.update,STG={pre:[],post:[]};L.stage=(when,name,f)=>{STG[when].push(['sim.'+name,f])};
+   L.update=(dt,px,pz,py,walking,tigerMove,fpv)=>{for(const s of STG.pre)SCHED.time(s[0],s[1],dt,px,pz,py,walking,tigerMove,fpv);SCHED.time('sim.walkers',walkers,dt,px,pz,py,walking,tigerMove,fpv);
+     for(const s of STG.post)SCHED.time(s[0],s[1],dt,px,pz,py,walking,tigerMove,fpv)};
+   L.stage('post','traffic',(dt,px,pz,py,walking)=>{CARS(dt,px,pz,walking);SIG34.tick(dt);ACT(dt,px,pz);SMALL(dt,px,pz)});
    window.__actDbg=()=>({lp:[lpx,lpz],gT,cx:G.bench.cx,cz:G.bench.cz,on:actors.filter(a=>a.on).length,groups:Object.fromEntries(Object.keys(GR).map(k=>[k,actors.slice(gStart[k],gStart[k]+GR[k]).filter(a=>a.on).map(a=>[Math.round(a.x),Math.round(a.z)]).slice(0,3)]))});window.__act={benches:benches.length,stops:stopItems.length,greek:greek.length,actors:NA};
    reseed('v12: the players tiger look');/* --- v12: the player's tiger (look, rides, sitting, waving), people who talk as you pass, other players' tigers, minimap --- */
    const applyLook=()=>{tg.col(0,'iC1',FUR[MYL.fur]||FUR.orange);tg.col(0,'iC2',SHORTS[MYL.shorts]||SHORTS.black);tg.col(0,'iC4','#f1b82d');tg.col(0,'iC3',TOPC[MYL.topc]||TOPC.gold);tg.dirty()};applyLook();L.applyLook=applyLook;L.benches=benches;window.__benches=benches;
@@ -3403,12 +3416,12 @@ const SIG34=(()=>{const P=[[81.4, 328.4], [864.0, 40.8], [-213.6, -748.8], [475.
     const marks=named.filter(b=>b.area>1500).sort((a,b)=>b.area-a.area).slice(0,40).map(b=>({n:b.name.replace(/ (Hall|Building)$/,''),x:b.cx,z:b.cz}));
     MAPHUD.init({c:mc,x0:g.x0,z0:g.z0,W,H:Hh,marks})}
    let mapT=0;
-   const U1=L.update;L.update=(dt,px,pz,py,walking,tigerMove,fpv)=>{U1(dt,px,pz,py,walking,tigerMove,fpv);const now=performance.now();
+   L.stage('post','net',(dt,px,pz,py,walking,tigerMove,fpv)=>{const now=performance.now();
      const bk=[],sk=[],cr=[];if(walking){const gy=groundAt(px,pz);if(ME.ride==='bike')bk.push([px,L.bikeY===undefined?gy:L.bikeY,pz,L.tigerYaw,L.lean||0,L.bikeP||0]);else if(ME.ride==='skate'){const sb=skB(px,pz,L.tigerYaw+SK.st.yaw);sk.push([px,sb[0]+ME.jy+(ME.jy>0?.12:0),pz,L.tigerYaw+SK.st.yaw,SK.st.roll,(SK.st.manual?-.28:0)+(ME.jy>0?0:sb[1])])}else if(ME.ride==='car')cr.push([px,pz,ME.car.yaw,ME.car.roll,ME.car.brake,ME.car.col||'#f1b82d'])}
      peerStep(dt,now,bk,sk,cr);putRides(bikeM,bk);putRides(skM,sk);putCars(cr);
      if(walking&&now-talkT>250){talkT=now;if(now-lastTalk>1600&&!ME.sit){const c=near(px,pz,ME.ride==='car'?6:3.8,k=>said.get(k)>now)[0];
          if(c){lastTalk=now;say(c,c[2]==='dog'?DOGL[(Math.random()*DOGL.length)|0]:lineFor(c[2]==='walk'?'':c[2],envState))}}}
-     drawBubbles(now);if(now-mapT>100){mapT=now;const pp=[];for(const q of NET.peers.values())if(q.tx!==undefined)pp.push(q);MAPHUD.draw(pp)}netSend(now)};
+     drawBubbles(now);if(now-mapT>100){mapT=now;const pp=[];for(const q of NET.peers.values())if(q.tx!==undefined)pp.push(q);MAPHUD.draw(pp)}netSend(now)});
    /* --- v13: walkers are a pure function of (world seed, walker, shared clock): each follows a seeded route through the footway graph
       (up to 48 legs / 3 km) and ping-pongs along it, so every viewer sees the same people in the same places. Only the nearest walkers in the
       detail ring are drawn (tier npcs); traffic keeps simulating everywhere but only the nearest tier.traffic cars are drawn. --- */
@@ -3450,10 +3463,10 @@ const SIG34=(()=>{const P=[[81.4, 328.4], [864.0, 40.8], [-213.6, -748.8], [475.
      blob.count=n;blob.instanceMatrix.needsUpdate=true};
    // activity people outside the simulation ring go home; the actor mesh only draws up to the last one in use
    let selT=0;
-   const U2=L.update;L.update=(dt,px,pz,py,walking,tigerMove,fp)=>{const now=performance.now();OBST.focus(cam.x,cam.z);
+   L.stage('pre','select',(dt,px,pz)=>{const now=performance.now();OBST.focus(cam.x,cam.z);
      if(now-selT>250||psel.dirty||csel.dirty){selT=now;pickPeople(px,pz);pickCars(px,pz);
-       for(let i=0;i<NA;i++){const A=actors[i];if(A.on&&!STREAM.inRing(A.x,A.z,i>=gStart.party?TIER.T.detail:1)){A.on=false;act.set(i,0,-999,0,0,1);act.done()}}}
-     U2(dt,px,pz,py,walking,tigerMove,fp);let top=0;for(let i=0;i<NA;i++)if(actors[i].on)top=i+1;act.m.count=top;blobs(walking,px,pz)};
+       for(let i=0;i<NA;i++){const A=actors[i];if(A.on&&!STREAM.inRing(A.x,A.z,i>=gStart.party?TIER.T.detail:1)){A.on=false;act.set(i,0,-999,0,0,1);act.done()}}}});
+   L.stage('post','actors',(dt,px,pz,py,walking)=>{let top=0;for(let i=0;i<NA;i++)if(actors[i].on)top=i+1;act.m.count=top;blobs(walking,px,pz)});
    TIER.hooks.push(()=>{psel.dirty=true;csel.dirty=true});
    // determinism probe: a hash of seeded placement plus walker positions at a given shared time (same on every client)
    window.__det=t=>{const h=[];for(const b of benches)h.push(b[0].toFixed(2),b[2].toFixed(2));const c=window.__counts||{};h.push(JSON.stringify(c));const w=[];for(let k=0;k<people.length;k++){const a=L.walkAt(k,t);at(a,FL,tmp);w.push(tmp[0].toFixed(2),tmp[1].toFixed(2))}
@@ -3490,7 +3503,7 @@ const SIG34=(()=>{const P=[[81.4, 328.4], [864.0, 40.8], [-213.6, -748.8], [475.
       gm.count=n;gm.instanceMatrix.needsUpdate=true;if(gm.instanceColor)gm.instanceColor.needsUpdate=true};
     window.__seasonHooks=window.__seasonHooks||[];window.__seasonHooks.push(sn=>{gSeason=sn;lx=1e9});
     window.__grass=()=>({n:gm.count,R:lastR});
-    const UG=L.update;L.update=(dt,px,pz,py,walking,tigerMove,fp)=>{UG(dt,px,pz,py,walking,tigerMove,fp);gm.visible=walking&&ENVU.uSnow.value<.5;if(!gm.visible)return;if(Math.hypot(px-lx,pz-lz)>2.5){lx=px;lz=pz;fill(px,pz)}}}
+    L.stage('post','grass',(dt,px,pz,py,walking)=>{gm.visible=walking&&ENVU.uSnow.value<.5;if(!gm.visible)return;if(Math.hypot(px-lx,pz-lz)>2.5){lx=px;lz=pz;fill(px,pz)}})}
 
    /* --- v15: downtown storefronts. Generic look-alike shops (original names, no real logos) from the downtown directory survey; positions are approximate --- */
    {const SH=[[404,-829.5,"PIZZA","PIZZA","#c8202e"],[399,-957,"BURRITOS","FOOD","#5a2d22"],[343.7,-1056.7,"CORNER PIZZA","PIZZA","#1f5a3a"],[408.8,-1212.5,"CUE & BURGER","BAR","#2b2b2b"],[410.5,-1278.2,"ROASTERY","COFFEE","#7a4a2a"],[411.1,-1284.2,"PAPER LANTERN","BOOKS","#2f4f6f"],[410.9,-1293.5,"2ND CHAPTER","BOOKS","#c9a227"],[352.7,-1264.1,"SCOOP SHOP","ICE CREAM","#d94f7a"],[352.7,-1264.1,"CORNER COFFEE","COFFEE","#3c6e71"],[352.7,-1264.1,"BREWPUB","PUB","#5a3d2b"],[410.9,-1271.9,"JADE GARDEN","RESTAURANT","#8b1e1e"],[404.4,-1266.0,"GREEN PRESS","CAFE","#5aa83c"],[352.7,-1264.1,"LATHER & LEAF","BOUTIQUE","#9b6fb0"],[404.1,-1259.7,"BARBERS","BARBER","#1d3557"],[408.9,-1201.1,"CALZONES","FAST FOOD","#e07a1f"],[408.9,-1201.1,"BAGELS","BAKERY","#e8b923"],[402.7,-1171.4,"NINTH LOUNGE","BAR","#111111"],[356.8,-1104.5,"GRAND THEATRE","THEATRE","#7a1020"],[356.8,-1104.5,"GALLERY","GALLERY","#e6e6e6"],[359.1,-1435.0,"MUSIC HALL","MUSIC VENUE","#1a3a8f"],[404.5,-1454.9,"TAP HOUSE","BAR","#3b2a1a"],[363.7,-1526.1,"OLIVE & OAK","RESTAURANT","#2e5e4e"],[365.1,-1413.1,"FIELDSTONE","RESTAURANT","#6b8f71"],[406.8,-1430.2,"BRASS TACK","RESTAURANT","#444444"],[404.2,-1437.0,"DOCKSIDE","RESTAURANT","#1f6f8b"],[448.4,-1263.6,"CORNER TAP","BAR","#000000"],[448.4,-1263.6,"SECOND THREAD","BOUTIQUE","#c46b8a"],[498.2,-1292.1,"LANTERN SUSHI","RESTAURANT","#b22222"],[522.6,-1647.3,"BRUNCH HOUSE","RESTAURANT","#e2b13c"],[463.8,-1603.3,"DELI","RESTAURANT","#8a5a44"],[463.8,-1603.3,"CANTINA","RESTAURANT","#d35400"],[588.8,-1278.6,"BOTTLEWORKS","CINEMA","#c0392b"],[588.8,-1278.6,"GROOVE BIN","RECORDS","#222222"],[588.8,-1278.6,"HEARTH & CRUMB","BAKERY","#d4a373"],[545.5,-1326.3,"STREET HAUS","PUB","#2c3e50"],[-22.8,-1209.6,"BREWHOUSE","PUB","#6d4c41"],[83.9,-1420.0,"CLOVER PUB","PUB","#1b5e20"],[410.9,-1326.6,"SUNDAE STREET","ICE CREAM","#f4a261"],[406.7,-1392.6,"VELVET HANGER","BOUTIQUE","#6a4c93"],[324.3,-1328.3,"FAN GEAR","CLOTHING","#d4a017"],[577.0,-1329.1,"TRAILHEAD","OUTDOOR GEAR","#2e7d32"],[539.8,-1387.5,"GEM CO.","JEWELLERY","#0d3b66"],[496.7,-1398.0,"COOKIES","BAKERY","#e76f51"],[496.7,-1398.0,"NOODLE HOUSE","RESTAURANT","#c1121f"],[571.3,-1386.3,"SPICE ROUTE","RESTAURANT","#e9a400"],[528.2,-1326.3,"CORNER TAVERN","BAR","#333333"],[510.9,-1326.3,"BURRITO","FAST FOOD","#c0392b"],[406.7,-1392.6,"PETAL & STEM","FLORIST","#e07a9b"],[312.5,-1328.4,"KIND THINGS","SHOP","#6aa84f"],[368.5,-1334.8,"GALLERY SEVEN","RESTAURANT","#4a4e69"],[406.7,-1392.6,"SAVINGS BANK","BANK","#1f4e79"],[324.7,-1394.4,"TRUST BANK","BANK","#2b4c7e"],[261.4,-1329.4,"COUNTY BANK","BANK","#14213d"],[263.9,-1281.6,"LOBBY COFFEE","COFFEE","#7f5539"],[263.9,-1281.6,"BAYOU KITCHEN","RESTAURANT","#5c2a9d"],[320.4,-1470.6,"LOUNGE 8","RESTAURANT","#3d3d3d"],[552.9,-1717.9,"PARK HALL","MUSIC VENUE","#9b2335"],[517.4,-1496.8,"DINER","RESTAURANT","#b71c1c"],[542.6,-1498.1,"WALNUT BEAN","COFFEE","#8d6e63"],[542.6,-1498.1,"PANEL PAGE","COMICS","#e63946"],[422.0,-1262.4,"CHERRY SLICE","PIZZA","#2a9d8f"],[62.7,-1275.2,"COPPER POT","RESTAURANT","#5e3023"],[307.2,-1068.4,"FIESTA VERDE","RESTAURANT","#2a9d8f"],[318.3,-1149.1,"PIEROGI","CAFE","#dc143c"],[432.9,-1293.0,"ALLEY SUSHI","RESTAURANT","#7b2d26"],[424.3,-1293.0,"INJERA","RESTAURANT","#e9c46a"],[-54.4,-1333.2,"WESTSIDE GRILL","RESTAURANT","#264653"],[-59.3,-1284.8,"CHROME DINER","RESTAURANT","#c0c0c0"],[-6.0,-1470.5,"WALNUT PIZZA","PIZZA","#b23a48"]];const placed=[],used=new Map();
@@ -3683,7 +3696,7 @@ function placeCamera(dt){if(mode==='walk'){const X=cam.x,Z=cam.z,gy=cam.y;if(fpv
 function updLamps(){const k=ENVU.uLamp.value;if(lampFx.pools)lampFx.pools.opacity=k*.16;const Ls=lampFx.lights;if(!Ls.length)return;if(k<.15){for(const L of Ls)L.intensity=0;return}
   const fx=camera.position.x-Math.sin(cam.yaw)*15,fz=camera.position.z-Math.cos(cam.yaw)*15;const best=lampFx.pts.map(p=>[Math.hypot(p[0]-fx,p[2]-fz),p]).sort((a,b)=>a[0]-b[0]).slice(0,Ls.length);
   best.forEach(([d,p],i)=>{const L=Ls[i];L.position.set(p[0],p[1]-.35,p[2]);L.intensity=k*(p[3]?55:26);L.distance=p[3]?32:22})}
-let last=performance.now(),fr=0,ft=0,nearT=0;const PERF={sf:0};renderer.shadowMap.autoUpdate=false;
+let last=performance.now(),fr=0,ft=0;const SUND=new THREE.Vector3();const PERF={sf:0};renderer.shadowMap.autoUpdate=false;
 const RSP={foot:[4.2,10],bike:[7.5,12],skate:[5.5,8.5],car:[0,0]};
 function drive(dt,fwd,side,fast){const C=ME.car;const mx=fast?24:15;
   C.hold=C.hold||0;if(fwd>0){C.v+=(C.v<0?14:6.5)*dt*fwd;C.hold=0}else if(fwd<0){if(C.v>.05){C.v=Math.max(0,C.v-14*dt*-fwd);if(C.v===0)C.hold=.45}else if(C.hold>0){C.hold-=dt;C.v=0}else C.v-=4*dt*-fwd}else{C.hold=0;C.v-=Math.sign(C.v)*Math.min(Math.abs(C.v),2.2*dt)}
@@ -3768,24 +3781,28 @@ function step(dt){
   else{let ny=cam.y+cam.vy*dt;if(!solidAt(cam.x,cam.z,cam.y)){if(blocked(nx,cam.z,ny,1.2))nx=cam.x;if(blocked(nx,nz,ny,1.2))nz=cam.z;if(solidAt(nx,nz,ny))ny=Math.max(ny,cam.y)}else ny+=dt*25;cam.x=nx;cam.z=nz;cam.y=Math.max(groundAt(cam.x,cam.z)+2,Math.min(900,ny))}
   cam.x=Math.max(-1300,Math.min(1580,cam.x));cam.z=Math.max(-1745,Math.min(1450,cam.z));
 }
-function frame(now){const rdt=Math.min(1,(now-last)/1000);const dt=Math.min(0.05,rdt);last=now;step(dt);ENVU.uTime.value=now/1000;placeCamera(dt);PRECU.uCam.value.copy(camera.position);
-  if(life)life.update(dt,cam.x,cam.z,mode==='walk'?cam.y:camera.position.y,mode==='walk',tigerMove,fpv);
-  if(SND.ready&&envState){const E=envState,Sd=life?life.snd:{};SND.update(dt,{night:E.P.night||0,weather:E.w,season:E.season,month:E.now.month,alt:mode==='walk'?0:camera.position.y-groundAt(cam.x,cam.z),traffic:Sd.traffic||0,carSpeed:Sd.carSpeed||0,waterD:Sd.waterD||1e9,party:Sd.party||0,partyPan:Sd.partyPan||0,brake:Sd.brake})}
-  sky.position.copy(camera.position);for(const r of ridges)r.position.set(camera.position.x*.85,0,camera.position.z*.85);
-  // keep the shadow frustum centred just ahead of the viewer
+function frame(now){const rdt=Math.min(1,(now-last)/1000);const dt=Math.min(0.05,rdt);last=now;SCHED.run(now,dt,rdt);requestAnimationFrame(frame)}
+SCHED.add('camera',(now,dt)=>{step(dt);ENVU.uTime.value=now/1000;placeCamera(dt);PRECU.uCam.value.copy(camera.position)});
+SCHED.add('sim',(now,dt)=>{if(life)life.update(dt,cam.x,cam.z,mode==='walk'?cam.y:camera.position.y,mode==='walk',tigerMove,fpv)});
+SCHED.add('sound',(now,dt)=>{if(SND.ready&&envState){const E=envState,Sd=life?life.snd:{};SND.update(dt,{night:E.P.night||0,weather:E.w,season:E.season,month:E.now.month,alt:mode==='walk'?0:camera.position.y-groundAt(cam.x,cam.z),traffic:Sd.traffic||0,carSpeed:Sd.carSpeed||0,waterD:Sd.waterD||1e9,party:Sd.party||0,partyPan:Sd.partyPan||0,brake:Sd.brake})}});
+// sky and ridges follow the camera; the shadow frustum stays centred just ahead of the viewer
+SCHED.add('sky',()=>{sky.position.copy(camera.position);for(const r of ridges)r.position.set(camera.position.x*.85,0,camera.position.z*.85);
   const t=envState?envState.P:PRE.day,ax=cam.x-Math.sin(cam.yaw)*150,az=cam.z-Math.cos(cam.yaw)*150;const s=Math.round(ax/8)*8,z=Math.round(az/8)*8;
-  sun.target.position.set(s,40,z);const d=new THREE.Vector3(...t.sun).normalize();sun.position.set(s+d.x*700,40+Math.max(.08,d.y)*700,z+d.z*700);
-  STREAM.update(now);WG.cull();if(now-nearT>250){if(window.__nearTrees)window.__nearTrees(cam.x,cam.z);
-    updLamps();nearT=now;let best=null,bd=1e9;for(const b of named){const dd=Math.hypot(b.cx-cam.x,b.cz-cam.z)-Math.sqrt(b.area)/2;if(dd<bd){bd=dd;best=b}}
-    const el=$('near');const txt=best&&bd<(mode==='walk'?60:140)?best.name:'';if(el.dataset.n!==txt){el.dataset.n=txt;el.textContent=txt}}
-  // adaptive resolution, live tier and the startup bench all run in QUALITY.sample; shadows redraw every other frame
-  QUALITY.sample(now,rdt);
-  PERF.sf=(PERF.sf+1)%2;renderer.shadowMap.needsUpdate=PERF.sf===0;
-  renderer.info.reset();GHX.tick(dt);CTRL.tick(dt);THEME.tick(dt);IN.tick(dt);EGG26.tick(dt);TCAR28.tick();SHOP27.tick();INV27.tick();INK.render();window.__calls=renderer.info.render.calls;perfTick(now,rdt);fr++;ft+=rdt;if(ft>1){$('fps').textContent=Math.round(fr/ft)+' fps';fr=0;ft=0}
-  requestAnimationFrame(frame)}
+  sun.target.position.set(s,40,z);SUND.set(...t.sun).normalize();sun.position.set(s+SUND.x*700,40+Math.max(.08,SUND.y)*700,z+SUND.z*700)});
+SCHED.add('stream',now=>STREAM.update(now));
+SCHED.add('cull',()=>WG.cull());
+SCHED.add('near',()=>{if(window.__nearTrees)window.__nearTrees(cam.x,cam.z);updLamps();let best=null,bd=1e9;for(const b of named){const dd=Math.hypot(b.cx-cam.x,b.cz-cam.z)-Math.sqrt(b.area)/2;if(dd<bd){bd=dd;best=b}}
+  const el=$('near');const txt=best&&bd<(mode==='walk'?60:140)?best.name:'';if(el.dataset.n!==txt){el.dataset.n=txt;el.textContent=txt}},250);
+// adaptive resolution, live tier and the startup bench all run in QUALITY.sample; shadows redraw every other frame
+SCHED.add('quality',(now,dt,rdt)=>{QUALITY.sample(now,rdt);PERF.sf=(PERF.sf+1)%2;renderer.shadowMap.needsUpdate=PERF.sf===0;renderer.info.reset()});
+for(const[k,o]of[['greenhouse',()=>GHX],['controls',()=>CTRL],['theme',()=>THEME],['interiors',()=>IN],['eggs',()=>EGG26],['tigercar',()=>TCAR28],['shops',()=>SHOP27],['bag',()=>INV27]])SCHED.add(k,(now,dt)=>o().tick(dt));
+SCHED.add('render',()=>{INK.render();window.__calls=renderer.info.render.calls});
+SCHED.add('hud',(now,dt,rdt)=>{perfTick(now,rdt);fr++;ft+=rdt;if(ft>1){$('fps').textContent=Math.round(fr/ft)+' fps';fr=0;ft=0}});
+// live time of day / season: once a minute, recolouring the vegetation only when the season actually changed
+SCHED.add('env',()=>{if(ENV.tod==='live'||ENV.season==='live')applyEnv(true)},60000,performance.now());
 
 loadData().then(D=>{$('lmsg').textContent='Building campus…';return new Promise(r=>setTimeout(()=>r(D),30))}).then(async D=>{
-  build(D);EGG26.prebuild();SHOP27.prebuild();GHX.prebuild();WG.finish();QUALITY.shadows(scene);applyEnv();for(const g of vegGroups)for(const m of g.meshes){m.matrixAutoUpdate=false;m.updateMatrixWorld(true);m.matrixWorldAutoUpdate=false}if(ENV.weather==='live')fetchLive();setInterval(()=>{if(ENV.tod==='live'||ENV.season==='live')applyEnv()},60000);setInterval(()=>{if(ENV.weather==='live')fetchLive()},900000);
+  build(D);EGG26.prebuild();SHOP27.prebuild();GHX.prebuild();WG.finish();QUALITY.shadows(scene);applyEnv();for(const g of vegGroups)for(const m of g.meshes){m.matrixAutoUpdate=false;m.updateMatrixWorld(true);m.matrixWorldAutoUpdate=false}if(ENV.weather==='live')fetchLive();setInterval(()=>{if(ENV.weather==='live')fetchLive()},900000);
   cam.x=279;cam.z=-768;cam.y=groundAt(cam.x,cam.z)+2;setMode('walk');if(life)life.tigerYaw=0;cam.yaw=Math.PI;setTier(TIER.name,'init');netInit();
   $('lmsg').textContent='Preparing graphics…';await new Promise(r=>setTimeout(r,30));try{await INK.warm()}catch(e){console.warn('shader warm-up skipped',e)}
   $('load').style.opacity=0;setTimeout(()=>$('load').hidden=true,650);requestAnimationFrame(frame);window.__ready=true;window.__scene=scene;START.init();START.show();
