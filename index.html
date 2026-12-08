@@ -1392,14 +1392,15 @@ const EGG26=(()=>{let built=false,T=0;const eggs=[];let found=new Set();try{foun
     if(life&&life.bubble)life.bubble('egg'+g.i,t,()=>[g.x,tY(g.x,g.z)+(g.k==='p'?2.15:g.k==='v'?1.7:2.1),g.z],Math.max(4500,t.length*70));
     if(!found.has(g.n)){found.add(g.n);try{localStorage.setItem('mz-eggs',JSON.stringify([...found]))}catch(e){}if(typeof toast==='function')toast('Easter egg found: '+g.n+' ('+found.size+' of '+N+')')}
     return true}
-  function tick(dt){if(!built){if(!window.__surfY||!life)return;build()}T+=dt;const night=typeof ENVU!=='undefined'&&ENVU.uLamp?ENVU.uLamp.value:0;
+  function prebuild(){if(!built&&window.__surfY&&life)build()}
+  function tick(dt){if(!built)return;T+=dt;const night=typeof ENVU!=='undefined'&&ENVU.uLamp?ENVU.uLamp.value:0;
     for(const g of eggs){const d=Math.hypot(g.x-cam.x,g.z-cam.z);g.m.visible=d<160;if(!g.m.visible)continue;const y=tY(g.x,g.z);
       if(g.k==='g'){g.m.position.y=y+.15+.12*Math.sin(T*1.3+g.ph);const op=.3+.35*night+(d<12?.1:0);g.m.userData.mats[0].opacity=op;g.m.userData.mats[1].opacity=op*.2}
       else if(g.k==='m'){g.m.position.y=y+.1*Math.sin(T*1.6+g.ph);g.m.rotation.y=T*1.2}
       else if(g.k==='v'){g.m.position.y=y+.15*Math.sin(T*2+g.ph);g.m.userData.mats[0].opacity=.25+.45*night}
       else g.m.position.y=y+.02*Math.sin(T*2.4);
       if(g.k!=='m'&&d<14)g.m.rotation.y=Math.atan2(cam.x-g.x,cam.z-g.z)+(g.k==='p'?.15*Math.sin(T*.9):0)}}
-  return{tick,near,talk,inPlaza,count:()=>N,found:()=>found.size}})();
+  return{tick,prebuild,near,talk,inPlaza,count:()=>N,found:()=>found.size}})();
 /* ---------- v27: coffee kiosks, hot dog carts and the Simulated Alum tee stand at Speaker's Circle. Generic signs only (no university
    marks). Press E (or tap the Use button) at a counter; the tee stand hands out shirts only sold there, printed on the tiger's chest. ---------- */
 const SHOP27=(()=>{let built=false;const shops=[];let deco=null,decoTex={};
@@ -1467,8 +1468,9 @@ const SHOP27=(()=>{let built=false;const shops=[];let deco=null,decoTex={};
     if(deco.material.map!==decoTex[k]){deco.material.map=decoTex[k];deco.material.needsUpdate=true}
     const yaw=life.tigerYaw,fx=Math.sin(yaw),fz=Math.cos(yaw);const y=groundAt(cam.x,cam.z)+ME.jy+(window.__prY||1.22);const f=window.__prF||.235;
     deco.position.set(cam.x+fx*f,y,cam.z+fz*f);deco.rotation.set(0,yaw,0)}
-  function tick(){if(!built){if(!window.__surfY||!life)return;build()}printTick()}
-  return{tick,near,use,label}})();
+  function prebuild(){if(!built&&window.__surfY&&life)build()}
+  function tick(){if(built)printTick()}
+  return{tick,prebuild,near,use,label}})();
 /* ---------- v27: items you can hold, a bag (I key or the BAG button) and gifting to a nearby player. Items: coffee and hot dogs from the
    carts, books from the book cart on Lowry Mall, pretzels and coffee in the Student Center. Held items show in the paw, for other
    players too; a gift goes to the nearest player within 8 m and is delivered through the shared presence. ---------- */
@@ -1641,7 +1643,17 @@ const INK=(()=>{const sz=new THREE.Vector2();let rt=null;let on=true;
         #include <colorspace_fragment>
       }`});
   const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat);q.frustumCulled=false;const sc=new THREE.Scene();sc.add(q);const oc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-  return{get on(){return on},set on(v){on=v;try{localStorage.setItem('mz-ink',v?'1':'0')}catch(e){}},
+  // Shader warm-up, run while the loading screen is still up (the first frame used to freeze ~2 s compiling programs). Everything is made
+  // visible so traverseVisible-based compile sees every material; compile runs bound to a tiny target like the real INK pass (linear
+  // output, no tone mapping), then one render fills the shadow depth programs. Visibility and the shadow-map flag are restored after.
+  async function warm(){const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});
+    const tiny=on?new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,depthTexture:new THREE.DepthTexture(1,1),depthBuffer:true}):null;
+    try{camera.updateMatrixWorld();renderer.setRenderTarget(tiny);
+      const p=renderer.compileAsync?renderer.compileAsync(scene,camera):(renderer.compile(scene,camera),null);if(p)await p;
+      renderer.setRenderTarget(null);if(on){const p2=renderer.compileAsync?renderer.compileAsync(sc,oc):(renderer.compile(sc,oc),null);if(p2)await p2}
+      renderer.setRenderTarget(tiny);renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera)}
+    finally{renderer.setRenderTarget(null);for(const o of hid)o.visible=false;renderer.shadowMap.needsUpdate=true;if(tiny){tiny.depthTexture.dispose();tiny.dispose()}}}
+  return{warm,get on(){return on},set on(v){on=v;try{localStorage.setItem('mz-ink',v?'1':'0')}catch(e){}},
     render(){if(!on){renderer.render(scene,camera);return}renderer.getDrawingBufferSize(sz);
       if(!rt||rt.width!==sz.x||rt.height!==sz.y){if(rt){rt.depthTexture.dispose();rt.dispose()}const dt=new THREE.DepthTexture(sz.x,sz.y);dt.type=THREE.UnsignedIntType;
         rt=new THREE.WebGLRenderTarget(sz.x,sz.y,{type:THREE.HalfFloatType,depthTexture:dt,depthBuffer:true});rt.texture.minFilter=rt.texture.magFilter=THREE.NearestFilter}
@@ -2033,9 +2045,10 @@ const GHX=(()=>{
   function spin(dt,all){fanT+=dt;let any=false;for(let i=0;i<FANS.length;i++){const f=FANS[i];if(!all&&Math.hypot(f.x-cam.x,f.z-cam.z)>260)continue;
       _Q.setFromAxisAngle(_Y,f.th);_Q2.setFromAxisAngle(_Z,f.ph+fanT*f.sp);_Q.multiply(_Q2);_M.compose(_V.set(f.x,f.y,f.z),_Q,_S);fanMesh.setMatrixAt(i,_M);any=true}
     if(any)fanMesh.instanceMatrix.needsUpdate=true}
-  function tick(dt){if(!built){if(typeof scene!=='undefined'&&GL.rp.length)finish();else return}if(fanMesh)spin(dt,false);
+  function prebuild(){if(!built&&GL.rp.length)finish()}
+  function tick(dt){if(!built)return;if(fanMesh)spin(dt,false);
     if(lampMat){const l=Math.min(1,ENVU.uLamp.value||0);lampMat.color.setRGB(.42+.58*l,.4+.32*l,.37-.05*l)}}
-  return{is,add,tick,fans:FANS,get n(){return{gh:GL.rp.length/18,fans:FANS.length,corn:INST.corn.length,trop:INST.palm.length+INST.banana.length+INST.bush.length,arab:INST.arab.length}}}})();
+  return{is,add,tick,prebuild,fans:FANS,get n(){return{gh:GL.rp.length/18,fans:FANS.length,corn:INST.corn.length,trop:INST.palm.length+INST.banana.length+INST.bush.length,arab:INST.arab.length}}}})();
 window.__GHX=GHX;
 
 /* ---------- v21: family-friendly name check, start screen, context controls bar, day/night UI colours ---------- */
@@ -3685,9 +3698,10 @@ function frame(now){const rdt=Math.min(1,(now-last)/1000);const dt=Math.min(0.05
   renderer.info.reset();GHX.tick(dt);CTRL.tick(dt);THEME.tick(dt);IN.tick(dt);EGG26.tick(dt);TCAR28.tick();SHOP27.tick();INV27.tick();INK.render();window.__calls=renderer.info.render.calls;perfTick(now,rdt);fr++;ft+=rdt;if(ft>1){$('fps').textContent=Math.round(fr/ft)+' fps';fr=0;ft=0}
   requestAnimationFrame(frame)}
 
-loadData().then(D=>{$('lmsg').textContent='Building campus…';return new Promise(r=>setTimeout(()=>r(D),30))}).then(D=>{
-  build(D);tileBig();applyEnv();for(const g of vegGroups)for(const m of g.meshes){m.matrixAutoUpdate=false;m.updateMatrixWorld(true);m.matrixWorldAutoUpdate=false}if(ENV.weather==='live')fetchLive();setInterval(()=>{if(ENV.tod==='live'||ENV.season==='live')applyEnv()},60000);setInterval(()=>{if(ENV.weather==='live')fetchLive()},900000);
+loadData().then(D=>{$('lmsg').textContent='Building campus…';return new Promise(r=>setTimeout(()=>r(D),30))}).then(async D=>{
+  build(D);EGG26.prebuild();tileBig();SHOP27.prebuild();GHX.prebuild();applyEnv();for(const g of vegGroups)for(const m of g.meshes){m.matrixAutoUpdate=false;m.updateMatrixWorld(true);m.matrixWorldAutoUpdate=false}if(ENV.weather==='live')fetchLive();setInterval(()=>{if(ENV.tod==='live'||ENV.season==='live')applyEnv()},60000);setInterval(()=>{if(ENV.weather==='live')fetchLive()},900000);
   cam.x=279;cam.z=-768;cam.y=groundAt(cam.x,cam.z)+2;setMode('walk');if(life)life.tigerYaw=0;cam.yaw=Math.PI;setTier(TIER.name,'init');netInit();
+  $('lmsg').textContent='Preparing graphics…';await new Promise(r=>setTimeout(r,30));try{await INK.warm()}catch(e){console.warn('shader warm-up skipped',e)}
   $('load').style.opacity=0;setTimeout(()=>$('load').hidden=true,650);requestAnimationFrame(frame);window.__ready=true;window.__scene=scene;START.init();START.show();
 }).catch(err=>{$('lmsg').textContent='Could not load the campus: '+err.message;console.error(err)});
 window.__cam=cam;window.__g=(x,z)=>groundAt(x,z);window.__mode=m=>{setMode(m)};window.__tod=k=>{ENV.tod=k==='golden'?'afternoon':k;applyEnv()};window.__env=o=>{Object.assign(ENV,o);applyEnv()};window.__fpv=v=>{fpv=v};window.__ME=ME;window.__ride=setRide;window.__sit=toggleSit;window.__wave=wave;window.__retro=setRetro;window.__map=v=>MAPHUD.toggle(v);window.__NET=NET;window.__R=renderer;window.__tier=n=>{TIER.pref=n;setTier(n==='auto'?TIER.auto:n,'test')};window.__TIER=TIER;window.__QZ=QZ;window.__OBST=OBST;window.__STREAM=STREAM;window.__sendChat=sendChat;window.__perfHud=perfHud;
