@@ -608,9 +608,10 @@ function crownGeo(t){const P=[];const UV=4.2;
   else if(t==='redcedar'){for(const[r,h,y]of[[.5,.62,.44],[.36,.44,.76]]){const c=new THREE.ConeGeometry(r,h,9);c.translate(0,y,0);P.push(part(c,{c:'#ffffff',uv:UV}));const k=new THREE.ConeGeometry(r*.78,h*.85,7);k.translate(0,y-.02,0);P.push(part(k,{c:'#b0b0b0',uv:'core'}))}}
   else {blob(.5,1,1,.3,1,0,.6,0);blob(.36,1,1,.34,1,.06,.82,.04,'#ececec')}
   return merge2(P,['position','color','uv'])}
+let WD_LO=false; // far LOD for bare trees: main limbs only, no twigs
 function woodGeo(t){const P=[];const W='#4f382c';const tr=(r,h)=>{r*=.68;const g=new THREE.CylinderGeometry(r*.7,r,h,6);g.translate(0,h/2,0);P.push(part(g,{c:W}))};
   const br=(y0,y1,rad,n,r0,ph)=>{for(let i=0;i<n;i++){const a=ph+i/n*6.283;const e=[Math.cos(a)*rad,y1,Math.sin(a)*rad];P.push(part(rod([0,y0,0],e,r0,r0*.35,4),{c:W}));
-      for(const s of[-.5,.5]){const a2=a+s;const e2=[e[0]*.6+Math.cos(a2)*rad*.5,y1+.12,e[2]*.6+Math.sin(a2)*rad*.5];P.push(part(rod([e[0]*.6,y0+(y1-y0)*.7,e[2]*.6],e2,r0*.4,r0*.12,3),{c:W}))}}};
+      if(!WD_LO)for(const s of[-.5,.5]){const a2=a+s;const e2=[e[0]*.6+Math.cos(a2)*rad*.5,y1+.12,e[2]*.6+Math.sin(a2)*rad*.5];P.push(part(rod([e[0]*.6,y0+(y1-y0)*.7,e[2]*.6],e2,r0*.4,r0*.12,3),{c:W}))}}};
   if(t==='pinOak'){tr(.05,.95);br(.4,.62,.36,5,.022,.3);br(.62,.85,.26,4,.018,1.1)}
   else if(t==='whiteOak'){tr(.075,.5);br(.42,.78,.42,5,.034,.2)}
   else if(t==='maple'){tr(.05,.55);br(.38,.85,.36,5,.026,.6)}
@@ -1165,17 +1166,45 @@ const STREAM={CH:128,cs:QS('cs')||256,cst:QS('cst')||512,pi:1e9,pj:1e9,ai:1e9,aj
   bounds(list){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const it of list){const i=Math.floor(it[0]/128),j=Math.floor(it[2]/128);if(i<a)a=i;if(i>b)b=i;if(j<c)c=j;if(j>d)d=j}return[a,b,c,d]},
   cheb(i,j,k){return Math.max(k[0]-i,0,i-k[1],k[2]-j,0,j-k[3])},
   // ring radius (in chunks) for one instanced group; lamp glows follow the lamp posts so no bulb floats without its post; only detail-ring chunks cast shadows
-  rad(g,T){if(g.wood)return g.pair&&g.pair.off?T.far:T.detail+(T.shadow?1:0);if(g.far>=1700)return T.far;return g.far<500?T.prop[0]:T.prop[1]},
+  rad(g,T){if(g.wood)return g.pair&&g.pair.off?T.far:T.detail+(T.shadow?1:0);if(g.far>=1700)return T.far;return g.far<=520?T.prop[0]:T.prop[1]},
   inRing(x,z,r){const c=OBST.center();return Math.max(Math.abs(Math.floor(x/128)-c[0]),Math.abs(Math.floor(z/128)-c[1]))<=r},
   update(now){const T=TIER.T;OBST.focus(cam.x,cam.z);const pi=Math.floor(cam.x/128),pj=Math.floor(cam.z/128);const vx=mode==='walk'&&ME.ride==='car'?Math.sin(ME.car.yaw)*ME.car.v:cam.vx,vz=mode==='walk'&&ME.ride==='car'?Math.cos(ME.car.yaw)*ME.car.v:cam.vz;
     const ai=Math.floor((cam.x+vx*3)/128),aj=Math.floor((cam.z+vz*3)/128);
     if(this.force||pi!==this.pi||pj!==this.pj||ai!==this.ai||aj!==this.aj||now-this.t>250){this.force=false;this.t=now;this.pi=pi;this.pj=pj;this.ai=ai;this.aj=aj;
       camera.updateMatrixWorld();this.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);this.fr.setFromProjectionMatrix(this.pm);
       const q=[];let vis=0,tot=0;for(const g of vegGroups){const r=this.rad(g,T);for(const m of g.meshes){tot++;const ck=m.userData.ck;const d=Math.min(this.cheb(pi,pj,ck),this.cheb(ai,aj,ck));
-        const want=!g.off&&(d<=r||(m.visible&&d<=r+1));if(!want){m.visible=false;continue}vis++;m.castShadow=g.cast&&d<=T.detail&&!m.userData.nosh;if(m.visible)continue;
+        const lm=m.userData.lod;const want=!g.off&&(d<=r||((m.visible||!!(lm&&lm.visible))&&d<=r+1));if(!want){m.visible=false;if(lm)lm.visible=false;continue}vis++;
+        if(lm){if(d>(g.lodR!==undefined?Math.min(g.lodR,T.detail):T.detail)){lm.visible=true;m.visible=false;continue}lm.visible=false}m.castShadow=g.cast&&d<=T.detail&&!m.userData.nosh;if(m.visible)continue;
         if(m.userData.up||this.boot){m.visible=true;m.userData.up=true}else q.push([d+(this.fr.intersectsSphere(m.boundingSphere)?0:.5),m])}}
       for(const n of NEARLOD)n.update(cam.x,cam.z);q.sort((a,b)=>a[0]-b[0]);this.q=q;this.vis=vis;this.total=tot;this.boot=false}
     for(let k=0;k<4&&this.q.length;k++){const m=this.q.shift()[1];m.visible=true;m.userData.up=true;this.ups++}}};
+
+/* ---------- big-mesh tiling: terrain, buildings, roads and paths are each one map-wide mesh, so the GPU drew all of it every frame,
+   behind the camera and far past the fog. Split each into 256 m tiles (sharing the original vertex buffers, new index per tile) so
+   frustum culling works, and hide tiles whose nearest point is deeper than the fog's far distance (fully fogged = invisible anyway).
+   The original mesh stays as the source: tiles follow its visible flag and material. ---------- */
+const TILES=[];
+function tileBig(){const TS=256,v=new THREE.Vector3();
+  const list=scene.children.filter(o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.geometry&&o.geometry.attributes.position&&!Array.isArray(o.material)&&o.geometry.groups.length<=1&&
+    !o.geometry.morphAttributes.position&&o.position.lengthSq()===0&&o.quaternion.w===1&&o.scale.x===1&&o.scale.y===1&&o.scale.z===1);
+  for(const o of list){const g=o.geometry,P=g.attributes.position,ix=g.index?g.index.array:null,nt=((ix?ix.length:P.count)/3)|0;if(nt<30000)continue;
+    if(g.drawRange.start!==0||g.drawRange.count!==Infinity)continue;g.computeBoundingBox();const bb=g.boundingBox;if(Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)<500)continue;
+    const bins=new Map();
+    for(let t=0;t<nt;t++){const a=ix?ix[t*3]:t*3,b=ix?ix[t*3+1]:t*3+1,c=ix?ix[t*3+2]:t*3+2;
+      const k=Math.floor((P.getX(a)+P.getX(b)+P.getX(c))/3/TS)*4096+Math.floor((P.getZ(a)+P.getZ(b)+P.getZ(c))/3/TS);let L=bins.get(k);if(!L)bins.set(k,L=[]);L.push(a,b,c)}
+    if(bins.size<4)continue;
+    for(const[,L]of bins){const tg=new THREE.BufferGeometry();for(const n in g.attributes)tg.setAttribute(n,g.attributes[n]);
+      tg.setIndex(new THREE.BufferAttribute(P.count>65535?new Uint32Array(L):new Uint16Array(L),1));
+      const bx=new THREE.Box3();for(const i of L){v.fromBufferAttribute(P,i);bx.expandByPoint(v)}tg.boundingBox=bx;tg.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());
+      const m=new THREE.Mesh(tg,o.material);m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;m.frustumCulled=o.frustumCulled;
+      if(o.customDepthMaterial)m.customDepthMaterial=o.customDepthMaterial;if(o.customDistanceMaterial)m.customDistanceMaterial=o.customDistanceMaterial;
+      m.matrixAutoUpdate=false;m.updateMatrixWorld(true);m.userData.src=o;m.userData.box=bx;scene.add(m);TILES.push(m)}
+    scene.remove(o)}}
+const _fw=new THREE.Vector3();
+function fogCull(){const f=scene.fog?scene.fog.far:1e9;camera.updateMatrixWorld();camera.getWorldDirection(_fw);const p=camera.position,fx=_fw.x,fy=_fw.y,fz=_fw.z;
+  for(const m of TILES){const s=m.userData.src;if(m.material!==s.material)m.material=s.material;if(!s.visible){m.visible=false;continue}if(s.material.fog===false){m.visible=true;continue}const b=m.userData.box;
+    // nearest view depth over the tile's box (fog is linear in view depth, so the tile is invisible when even its nearest point is past fog.far)
+    const md=Math.min((b.min.x-p.x)*fx,(b.max.x-p.x)*fx)+Math.min((b.min.y-p.y)*fy,(b.max.y-p.y)*fy)+Math.min((b.min.z-p.z)*fz,(b.max.z-p.z)*fz);m.visible=md<f}}
 
 /* near-LOD pools (parked cars): items inside the tier radius are drawn by a full-detail instanced mesh, and their slots in the
    low-poly chunk meshes collapse to zero scale (same scheme as the v10 near trees) */
@@ -1198,8 +1227,11 @@ renderer.info.autoReset=false; // the frame resets it before the shadow pass, so
 /* perf HUD (` key or the Perf button) and window.__perf() */
 const PH={on:false,fr:[],calls:0,tris:0,mx:0,fps:0,t0:0,last:0};
 function perfTick(now,dt){const i=renderer.info.render;PH.calls=i.calls;PH.tris=i.triangles;PH.fr.push([now,dt,i.calls,i.triangles]);while(PH.fr.length&&now-PH.fr[0][0]>1000)PH.fr.shift();
-  const B=TIER.bench;if(!B){TIER.bench={t0:now+1500,s:[]}}else if(!B.done){if(now>B.t0)B.s.push(dt*1000);if(now>B.t0+3000){B.done=true;const s=B.s.slice().sort((a,b)=>a-b);B.ms=s.length?s[s.length>>1]:0;
-    if(TIER.pref==='auto'&&!navigator.webdriver&&B.s.length>20){const L=['low','mid','high'];let k=L.indexOf(TIER.auto);if(B.ms>45)k=0;else if(B.ms>26)k=Math.max(0,k-1);else if(B.ms<11&&TIER.auto!=='low')k=Math.min(2,k+1);
+  // auto-tier bench: wait until the first 60 frames (shader compiles, buffer uploads) are behind us, then average 3 s of real frame times;
+  // the mean, not the median, because a GPU-bound page delivers frames in bursts with a fast median; lone >400 ms compile spikes are skipped
+  const B=TIER.bench;if(!B){TIER.bench={t0:now+2000,n:0,t1:0,s:[]}}else if(!B.done){B.n++;if(now>B.t0&&B.n>60){if(!B.t1)B.t1=now;if(dt<.4)B.s.push(dt*1000)}
+    if((B.t1&&now>B.t1+3000&&B.s.length>=10)||now>B.t0+20000){B.done=true;B.ms=B.s.length?B.s.reduce((a,b)=>a+b,0)/B.s.length:0;
+    if(TIER.pref==='auto'&&!navigator.webdriver&&B.s.length>=10){const L=['low','mid','high'];let k=L.indexOf(TIER.auto);if(B.ms>45)k=0;else if(B.ms>21)k=Math.max(0,k-1);else if(B.ms<11&&TIER.auto!=='low')k=Math.min(2,k+1);
       TIER.auto=L[k];if(TIER.auto!==TIER.name)setTier(TIER.auto,'bench');else if(TIER.lab)TIER.lab()}}}
   if(PH.on&&now-PH.last>500){PH.last=now;const p=window.__perf();$('perfhud').textContent=`${p.tier.toUpperCase()}${TIER.pref==='auto'?' (auto)':''}  ${p.fps} fps  px ${p.pr}\ncalls ${p.calls} (max ${p.maxCalls}) / ${TIERS[p.tier].dc}\ntris ${(p.tris/1e3).toFixed(0)}k / ${TIERS[p.tier].tris/1e3}k\ntex ${p.tex}  geo ${p.geo}  prog ${p.prog}${p.heapMB?'\nheap '+p.heapMB+' MB':''}\nchunks ${p.chunks}/${p.meshes}  people ${p.people}  cars ${p.cars}\nsim ring ${p.sim}  colliders ${p.colliders}`}}
 window.__perf=()=>{const m=renderer.info.memory,f=PH.fr;const n=f.length;let mx=0,st=0;for(const r of f){mx=Math.max(mx,r[2]);st+=r[1]}const pm=performance.memory;
@@ -1530,7 +1562,8 @@ function sendChat(m,qid){const TT=t=>{if(typeof toast==='function')toast(t);else
 function hashJit(g,amt,seed){const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
     const h=k=>{const v=Math.sin(x*127.1*k+y*311.7+z*74.7*k+seed*13.3+k*1.7)*43758.5453;return v-Math.floor(v)-.5};
     p.setXYZ(i,x+h(1)*amt,y+h(2)*amt*.8,z+h(3)*amt)}return g}
-function leafPatches(P,r,sx,sy,sz,x,y,z,c,UV,seed){let s=seed|0||7;const R=()=>(s=s*16807%2147483647)/2147483647;const n=Math.max(4,Math.round(r*19));
+let LP_LO=false; // when set, leafPatches emits one 20-triangle solid blob per crown lobe (the far LOD) instead of ~20 textured patches
+function leafPatches(P,r,sx,sy,sz,x,y,z,c,UV,seed){if(LP_LO){const g=hashJit(new THREE.IcosahedronGeometry(r*.95,0),r*.1,seed);g.scale(sx,sy,sz);g.translate(x,y,z);P.push(part(g,{c:c&&c!=='#ffffff'?c:'#dedede',uv:'core'}));return}let s=seed|0||7;const R=()=>(s=s*16807%2147483647)/2147483647;const n=Math.max(4,Math.round(r*19));
   for(let i=0;i<n;i++){const t=(i+.5)/n,ph=Math.acos(1-2*t*.9),th=i*2.39996+R()*.6;const u=.62+.25*R();
     const px=Math.sin(ph)*Math.cos(th)*u,py=Math.cos(ph)*u,pz=Math.sin(ph)*Math.sin(th)*u;const rr=r*(.3+.12*R());
     const g=hashJit(new THREE.IcosahedronGeometry(rr,0),rr*.45,seed+i);g.scale(sx*(.85+R()*.3),sy*(.8+R()*.3),sz*(.85+R()*.3));g.translate(x+px*r*sx,y+py*r*sy,z+pz*r*sz);
@@ -2740,7 +2773,7 @@ function build(D){
     const S=SPECIES[sp];const hh=sp==='flowering'?Math.min(h,9):h;const w=hh*S.wr*(0.85+rnd()*0.3);items[sp].push([x,gy-0.3,z,rnd()*6.28,w,hh,w,'#ffffff',(rnd()*97)|0]);treeXZ.push([x,z,hh])}
   window.__trees={moved:treeMoved,dropped:treeDropped};const leafTex=makeLeafTex();const crownMat=envify(new THREE.MeshLambertMaterial({vertexColors:true,map:leafTex,alphaTest:.42,side:THREE.DoubleSide,flatShading:true}),{key:'leaf',snowLo:'.35',snowHi:'.75',snowK:'.85'});
   const leafDepth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:leafTex,alphaTest:.42});const woodMat=envify(new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}),{key:'wood',snowLo:'.6',snowHi:'.9'});
-  const crowns={},woodG={};for(const k in SPECIES){woodG[k]=chunked(woodGeo(k),woodMat,items[k],{cast:true,far:1700,wood:1});vegGroups.push(woodG[k]);crowns[k]=chunked(crownGeo(k),crownMat,items[k],{cast:true,far:1700,depth:leafDepth});vegGroups.push(crowns[k]);woodG[k].pair=crowns[k]}
+  const crowns={},woodG={};for(const k in SPECIES){woodG[k]=chunked(woodGeo(k),woodMat,items[k],{cast:true,far:1700,wood:1,lod:(()=>{WD_LO=true;try{return woodGeo(k)}finally{WD_LO=false}})()});vegGroups.push(woodG[k]);crowns[k]=chunked(crownGeo(k),crownMat,items[k],{cast:true,far:1700,depth:leafDepth,lod:(()=>{LP_LO=true;try{return crownGeo(k)}finally{LP_LO=false}})()});vegGroups.push(crowns[k]);woodG[k].pair=crowns[k]}
   // seasonal crown colours (null = bare branches); pin oaks hold brown leaves through winter
   const PAL={pinOak:{spring:['#8db04c','#9cbc58','#82a646'],summer:['#4c7633','#557f37','#44692e'],fall:['#a8472f','#8f3b2a','#b5602f','#9a4a2a'],winter:['#7a5a3a','#6e5034','#80603e']},
     whiteOak:{spring:['#a2bc5c','#94b252'],summer:['#527a36','#4a7032','#5b833c'],fall:['#9a6a32','#8a5a2a','#a5743a','#7f4a2c'],winter:null},
@@ -2790,7 +2823,7 @@ function build(D){
   const shLeaf=envify(new THREE.MeshLambertMaterial({vertexColors:true,map:leafTex,alphaTest:.42,side:THREE.DoubleSide,flatShading:true}),{key:'shl',snowLo:'.4',snowHi:'.8'});
   for(const A of[shrubA,shrubB,hedge,flowers])for(let i=A.length-1;i>=0;i--)if(EGG26.inPlaza(A[i][0],A[i][2]))A.splice(i,1);
   const SHV=[[],[],[],[],[],[]];for(const s of shrubA){const v=[0,0,1,2,4,1,0][(rnd()*7)|0];if(v===2){s[4]*=.75;s[6]*=.75;s[5]*=1.1}SHV[v].push(s)}for(const s of shrubB){const v=[1,3,4,5,4,3][(rnd()*6)|0];if(v===3){s[5]*=.8}SHV[v].push(s)}
-  const SHG=SHV.map((L,v)=>{const g=chunked(shrubGeo3(v),shLeaf,L,{far:520,cast:true,depth:leafDepth});vegGroups.push(g);return g});const shA=SHG[0],shB=SHG[1];
+  const SHG=SHV.map((L,v)=>{const sg=shrubGeo3(v),g=chunked(sg,shLeaf,L,{far:520,cast:true,depth:leafDepth,lod:lodBlob(sg),lodR:1});vegGroups.push(g);return g});const shA=SHG[0],shB=SHG[1];
   const hdG=chunked(hedgeGeo2(),shLeaf,hedge,{far:520,cast:true,depth:leafDepth});vegGroups.push(hdG);window.__shrubG=SHG;
   // flower beds: gardens plus a share of the foundation plantings; tulips in spring, petunias in summer, mums in fall, none in winter
   for(const a of areas){if(!['garden','flowerbed'].includes(a.c))continue;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[x,z]of a.pts){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
@@ -3421,12 +3454,17 @@ function hedgeGeo(){const g=new THREE.BoxGeometry(1,1,1,2,1,1);g.translate(0,.5,
 function lampGeo(){const P=[];const g=new THREE.CylinderGeometry(.05,.07,1,5);g.translate(0,.5,0);P.push(tint(g,'#ffffff'));const h=new THREE.BoxGeometry(.42,.035,.42);h.translate(0,.985,0);P.push(tint(h,'#ffffff'));return merge(P)}
 function carGeo(){const P=[];const b=new THREE.BoxGeometry(4.3,.75,1.8);b.translate(0,.6,0);P.push(tint(b,'#ffffff'));const c=new THREE.BoxGeometry(2.3,.62,1.62);c.translate(-.2,1.28,0);const cp=c.attributes.position;for(let i=0;i<cp.count;i++)if(cp.getY(i)>1.5)cp.setX(i,cp.getX(i)*.78-.05);P.push(tint(c,'#4a4650'));
   for(const[x,z]of[[1.35,.86],[-1.35,.86],[1.35,-.86],[-1.35,-.86]]){const w=new THREE.CylinderGeometry(.33,.33,.22,7);w.rotateX(Math.PI/2);w.translate(x,.33,z);P.push(tint(w,'#1c1a1c'))}return merge(P)}
+// far LOD for a small prop: one 20-triangle solid blob filling the model's bounds (uv on the opaque corner of the leaf texture)
+function lodBlob(geo){geo.computeBoundingBox();const b=geo.boundingBox,sz=new THREE.Vector3(),c=new THREE.Vector3();b.getSize(sz);b.getCenter(c);
+  const g=new THREE.IcosahedronGeometry(.5,0);g.scale(sz.x*.9,sz.y*.9,sz.z*.9);g.translate(c.x,c.y,c.z);return merge2([part(g,{c:'#d6d6d6',uv:'core'})],Object.keys(geo.attributes).filter(n=>n!=='normal'))}
 function chunked(geo,mat,items,o){const CS=o.far>=1700?STREAM.cst:STREAM.cs;const map=new Map();for(const it of items){const k=Math.floor(it[0]/CS)+','+Math.floor(it[2]/CS);if(!map.has(k))map.set(k,[]);map.get(k).push(it)}
   const meshes=[];const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(),p=new THREE.Vector3(),c=new THREE.Color();
   for(const[,list]of map){const im=new THREE.InstancedMesh(geo,mat,list.length);let cx=0,cz=0;
     list.forEach((it,i)=>{e.set(0,it[3],0);q.setFromEuler(e);s.set(it[4],it[5],it[6]);p.set(it[0],it[1],it[2]);m.compose(p,q,s);im.setMatrixAt(i,m);im.setColorAt(i,c.set(it[7]));cx+=it[0];cz+=it[2]});
     im.computeBoundingSphere();im.castShadow=!!o.cast;im.receiveShadow=true;im.userData.c=[cx/list.length,cz/list.length];im.userData.ck=STREAM.bounds(list);im.userData.up=false;im.userData.items=list;if(o.depth)im.customDepthMaterial=o.depth;scene.add(im);meshes.push(im)}
-  return {meshes,far:o.far,wood:!!o.wood,cast:!!o.cast}}
+  if(o.lod)for(const im of meshes){const lm=new THREE.InstancedMesh(o.lod,mat,im.count);lm.instanceMatrix=im.instanceMatrix;lm.instanceColor=im.instanceColor;lm.boundingSphere=im.boundingSphere;
+    lm.castShadow=false;lm.receiveShadow=true;lm.visible=false;lm.matrixAutoUpdate=false;lm.updateMatrixWorld(true);im.userData.lod=lm;scene.add(lm)}
+  return {meshes,far:o.far,wood:!!o.wood,cast:!!o.cast,lodR:o.lodR}}
 function tint(g,c){g=g.index?g.toNonIndexed():g;const col=C(c),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=col.r;a[i*3+1]=col.g;a[i*3+2]=col.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));g.userData.ni=g;return g}
 function merge(gs){gs=gs.map(g=>g.userData.ni||g);let n=0;for(const g of gs)n+=g.attributes.position.count;const p=new Float32Array(n*3),c=new Float32Array(n*3);let o=0;
   for(const g of gs){const gg=g.index?g.toNonIndexed():g;p.set(gg.attributes.position.array,o*3);c.set(gg.attributes.color.array,o*3);o+=gg.attributes.position.count}
@@ -3544,7 +3582,7 @@ function placeCamera(dt){if(mode==='walk'){const X=cam.x,Z=cam.z,gy=cam.y;if(fpv
 function updLamps(){const k=ENVU.uLamp.value;if(lampFx.pools)lampFx.pools.opacity=k*.16;const Ls=lampFx.lights;if(!Ls.length)return;if(k<.15){for(const L of Ls)L.intensity=0;return}
   const fx=camera.position.x-Math.sin(cam.yaw)*15,fz=camera.position.z-Math.cos(cam.yaw)*15;const best=lampFx.pts.map(p=>[Math.hypot(p[0]-fx,p[2]-fz),p]).sort((a,b)=>a[0]-b[0]).slice(0,Ls.length);
   best.forEach(([d,p],i)=>{const L=Ls[i];L.position.set(p[0],p[1]-.35,p[2]);L.intensity=k*(p[3]?55:26);L.distance=p[3]?32:22})}
-let last=performance.now(),fr=0,ft=0,nearT=0;const PERF={f:0,t:0,sf:0};renderer.shadowMap.autoUpdate=false;
+let last=performance.now(),fr=0,ft=0,nearT=0;const PERF={f:0,t:0,sf:0,low:0};renderer.shadowMap.autoUpdate=false;
 const RSP={foot:[4.2,10],bike:[7.5,12],skate:[5.5,8.5],car:[0,0]};
 function drive(dt,fwd,side,fast){const C=ME.car;const mx=fast?24:15;
   C.hold=C.hold||0;if(fwd>0){C.v+=(C.v<0?14:6.5)*dt*fwd;C.hold=0}else if(fwd<0){if(C.v>.05){C.v=Math.max(0,C.v-14*dt*-fwd);if(C.v===0)C.hold=.45}else if(C.hold>0){C.hold-=dt;C.v=0}else C.v-=4*dt*-fwd}else{C.hold=0;C.v-=Math.sign(C.v)*Math.min(Math.abs(C.v),2.2*dt)}
@@ -3636,18 +3674,19 @@ function frame(now){const rdt=Math.min(1,(now-last)/1000);const dt=Math.min(0.05
   // keep the shadow frustum centred just ahead of the viewer
   const t=envState?envState.P:PRE.day,ax=cam.x-Math.sin(cam.yaw)*150,az=cam.z-Math.cos(cam.yaw)*150;const s=Math.round(ax/8)*8,z=Math.round(az/8)*8;
   sun.target.position.set(s,40,z);const d=new THREE.Vector3(...t.sun).normalize();sun.position.set(s+d.x*700,40+Math.max(.08,d.y)*700,z+d.z*700);
-  STREAM.update(now);if(now-nearT>250){if(window.__nearTrees)window.__nearTrees(cam.x,cam.z);
+  STREAM.update(now);fogCull();if(now-nearT>250){if(window.__nearTrees)window.__nearTrees(cam.x,cam.z);
     updLamps();nearT=now;let best=null,bd=1e9;for(const b of named){const dd=Math.hypot(b.cx-cam.x,b.cz-cam.z)-Math.sqrt(b.area)/2;if(dd<bd){bd=dd;best=b}}
     const el=$('near');const txt=best&&bd<(mode==='walk'?60:140)?best.name:'';if(el.dataset.n!==txt){el.dataset.n=txt;el.textContent=txt}}
   // adaptive resolution: drop the pixel ratio when frames run slow, raise it again when there is headroom; shadows redraw every other frame
   PERF.f++;PERF.t+=rdt;PERF29(rdt,now);if(PERF.t>2){const fps=PERF.f/PERF.t;PERF.f=0;PERF.t=0;if(!navigator.webdriver){const mx=RETRO.on?Math.min(.36,TIER.T.pr):Math.min(devicePixelRatio,TIER.T.pr),lo=RETRO.on?.24:.7;let pr=renderer.getPixelRatio();
+    if(TIER.pref==='auto'&&TIER.bench&&TIER.bench.done&&TIER.name!=='low'&&fps<30&&pr<=lo+.01){if(++PERF.low>=3){PERF.low=0;const L=['low','mid','high'];TIER.auto=L[L.indexOf(TIER.name)-1];setTier(TIER.auto,'watchdog')}}else PERF.low=0;
     if(fps<38&&pr>lo){renderer.setPixelRatio(Math.max(lo,pr-(RETRO.on?.05:.15)));resize()}else if(fps>56&&pr<mx){renderer.setPixelRatio(Math.min(mx,pr+(RETRO.on?.04:.1)));resize()}}}
   PERF.sf=(PERF.sf+1)%2;renderer.shadowMap.needsUpdate=PERF.sf===0;
-  renderer.info.reset();GHX.tick(dt);CTRL.tick(dt);THEME.tick(dt);IN.tick(dt);EGG26.tick(dt);TCAR28.tick();SHOP27.tick();INV27.tick();INK.render();window.__calls=renderer.info.render.calls;perfTick(now,dt);fr++;ft+=rdt;if(ft>1){$('fps').textContent=Math.round(fr/ft)+' fps';fr=0;ft=0}
+  renderer.info.reset();GHX.tick(dt);CTRL.tick(dt);THEME.tick(dt);IN.tick(dt);EGG26.tick(dt);TCAR28.tick();SHOP27.tick();INV27.tick();INK.render();window.__calls=renderer.info.render.calls;perfTick(now,rdt);fr++;ft+=rdt;if(ft>1){$('fps').textContent=Math.round(fr/ft)+' fps';fr=0;ft=0}
   requestAnimationFrame(frame)}
 
 loadData().then(D=>{$('lmsg').textContent='Building campus…';return new Promise(r=>setTimeout(()=>r(D),30))}).then(D=>{
-  build(D);applyEnv();for(const g of vegGroups)for(const m of g.meshes){m.matrixAutoUpdate=false;m.updateMatrixWorld(true);m.matrixWorldAutoUpdate=false}if(ENV.weather==='live')fetchLive();setInterval(()=>{if(ENV.tod==='live'||ENV.season==='live')applyEnv()},60000);setInterval(()=>{if(ENV.weather==='live')fetchLive()},900000);
+  build(D);tileBig();applyEnv();for(const g of vegGroups)for(const m of g.meshes){m.matrixAutoUpdate=false;m.updateMatrixWorld(true);m.matrixWorldAutoUpdate=false}if(ENV.weather==='live')fetchLive();setInterval(()=>{if(ENV.tod==='live'||ENV.season==='live')applyEnv()},60000);setInterval(()=>{if(ENV.weather==='live')fetchLive()},900000);
   cam.x=279;cam.z=-768;cam.y=groundAt(cam.x,cam.z)+2;setMode('walk');if(life)life.tigerYaw=0;cam.yaw=Math.PI;setTier(TIER.name,'init');netInit();
   $('load').style.opacity=0;setTimeout(()=>$('load').hidden=true,650);requestAnimationFrame(frame);window.__ready=true;window.__scene=scene;START.init();START.show();
 }).catch(err=>{$('lmsg').textContent='Could not load the campus: '+err.message;console.error(err)});
