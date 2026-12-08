@@ -933,6 +933,30 @@ const SND=(()=>{let ctx=null,master,amb,sfx,mus,rev,noise,started=false;const st
   function gesture(){init();if(ctx&&ctx.state==='suspended')ctx.resume();started=true}
   return{st,init,update,footstep,setOn,setMusic,gesture,get ready(){return !!ctx}}})();
 
+/* ---------- WorldQuery: every spatial lookup shares one numeric-keyed uniform grid (cell index -> array). Also owns the building index,
+   the road-proximity index (roadDist) and the collision entry points solidAt/blocked. Collaborators (IN, OBST, V24, ME, cam) are only touched at call time. ---------- */
+const WQ=(()=>{
+  const OFF=32768,SPAN=65536,key=(i,j)=>(i+OFF)*SPAN+j+OFF;
+  function grid(cell){const m=new Map();
+    const slot=(i,j)=>{const k=key(i,j);let l=m.get(k);if(!l)m.set(k,l=[]);return l};
+    return{slot,at:(i,j)=>m.get(key(i,j)),cellAt:(x,z)=>m.get(key(Math.floor(x/cell),Math.floor(z/cell))),clear:()=>m.clear(),
+      add(x,z,it){slot(Math.floor(x/cell),Math.floor(z/cell)).push(it)},
+      addBox(x0,z0,x1,z1,it){for(let i=Math.floor(x0/cell);i<=Math.floor(x1/cell);i++)for(let j=Math.floor(z0/cell);j<=Math.floor(z1/cell);j++)slot(i,j).push(it)},
+      // visit items in cells overlapping [x-r,x+r]x[z-r,z+r]; stops and returns true as soon as f(item) is truthy
+      each(x,z,r,f){const i0=Math.floor((x-r)/cell),i1=Math.floor((x+r)/cell),j0=Math.floor((z-r)/cell),j1=Math.floor((z+r)/cell);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const l=m.get(key(i,j));if(l)for(const c of l)if(f(c))return true}return false}}}
+  // buildings: solid footprints filed under every 20 m cell their bounding box touches
+  const bld=grid(20);
+  const solidAt=(x,z,y)=>{const l=bld.cellAt(x,z);if(!l)return false;for(const b of l)if((y===undefined||y<b.y1+1)&&inside(b.pts,x,z)&&!(b.ax&&inArch(b.ax,x,z)))return true;return false};
+  const blocked=(x,z,y,r)=>{if(IN.on)return IN.hit(x,z,r);if(solidAt(x,z,y))return true;if(OBST.hit(x,z,y,r))return true;if(!(ME.ride==='skate'&&ME.jy>0)&&V24.railHit(x,z,y,r)&&!V24.railHit(cam.x,cam.z,y,r))return true;if(r)for(let a=0;a<6.28;a+=.785)if(solidAt(x+Math.cos(a)*r,z+Math.sin(a)*r,y))return true;return false};
+  // roads: sample points every <=3 m, stored flat [x,z,halfWidth,isFoot,...] per 8 m cell; roadDist = min(dist - halfWidth) over the 5x5 cells
+  // around the query, 1e9 if none (footOnly 1 = footways only, 2 = roads only). Placement depends on this exact window.
+  const RC=8,rg=grid(RC);
+  const roadPt=(x,z,w,foot)=>rg.slot(Math.floor(x/RC),Math.floor(z/RC)).push(x,z,w,foot);
+  const roadDist=(x,z,fo)=>{let best=1e9;const i0=Math.floor(x/RC),j0=Math.floor(z/RC);for(let i=i0-2;i<=i0+2;i++)for(let j=j0-2;j<=j0+2;j++){const l=rg.at(i,j);if(!l)continue;
+      for(let q=0;q<l.length;q+=4){const f=l[q+3];if(fo===1&&!f)continue;if(fo===2&&f)continue;const d=Math.hypot(l[q]-x,l[q+1]-z)-l[q+2];if(d<best)best=d}}return best};
+  return{grid,bld,solidAt,blocked,roadPt,roadDist}})();
+const solidAt=WQ.solidAt,blocked=WQ.blocked;
+
 /* ---------- v11/v13: solid small things. Every collider is filed under its 128 m chunk; only the simulation ring (the 3x3 chunks around
    the player) is loaded into the 6 m lookup hash, rebuilt when the player leaves the centre chunk by more than 8 m. Lookups outside the ring
    count as misses and report free space (nothing outside ring 0 simulates). ---------- */
@@ -941,22 +965,22 @@ const SND=(()=>{let ctx=null,master,amb,sfx,mus,rev,noise,started=false;const st
    and lamp posts get a small concrete pad when they stand in grass. ---------- */
 const V24=(()=>{
   const pip=(pts,x,z)=>{let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
-  const PC=32,PH=new Map();
+  const PH=WQ.grid(32);
   function setAreas(areas){for(const a of areas){if(!/^(parking|pedestrian|commercial|industrial)$/.test(a.c))continue;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const p of a.pts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}
-      const o={pts:a.pts,b:[x0,z0,x1,z1],lot:a.c==='parking'};for(let i=Math.floor(x0/PC);i<=Math.floor(x1/PC);i++)for(let j=Math.floor(z0/PC);j<=Math.floor(z1/PC);j++){const k=i+','+j;let l=PH.get(k);if(!l)PH.set(k,l=[]);l.push(o)}}}
-  function inA(x,z,lotOnly){const l=PH.get(Math.floor(x/PC)+','+Math.floor(z/PC));if(!l)return false;for(const a of l){if(lotOnly&&!a.lot)continue;if(x>=a.b[0]&&x<=a.b[2]&&z>=a.b[1]&&z<=a.b[3]&&pip(a.pts,x,z))return true}return false}
+      const o={pts:a.pts,b:[x0,z0,x1,z1],lot:a.c==='parking'};PH.addBox(x0,z0,x1,z1,o)}}
+  function inA(x,z,lotOnly){const l=PH.cellAt(x,z);if(!l)return false;for(const a of l){if(lotOnly&&!a.lot)continue;if(x>=a.b[0]&&x<=a.b[2]&&z>=a.b[1]&&z<=a.b[3]&&pip(a.pts,x,z))return true}return false}
   // railings: solid from the side while your feet are below the rail top
   let RH=null,RN=-1;const RC=8;
-  function railIdx(){const S=window.__railSegs||[];if(RH&&RN===S.length)return;RH=new Map();RN=S.length;for(const s of S){const x0=Math.min(s[0],s[3])-1,x1=Math.max(s[0],s[3])+1,z0=Math.min(s[1],s[4])-1,z1=Math.max(s[1],s[4])+1;
-      for(let i=Math.floor(x0/RC);i<=Math.floor(x1/RC);i++)for(let j=Math.floor(z0/RC);j<=Math.floor(z1/RC);j++){const k=i+','+j;let l=RH.get(k);if(!l)RH.set(k,l=[]);l.push(s)}}}
-  function railHit(x,z,y,r){if(!window.__railSegs)return false;railIdx();const l=RH.get(Math.floor(x/RC)+','+Math.floor(z/RC));if(!l)return false;const rr=Math.max(.28,(r||0)*.45);
+  function railIdx(){const S=window.__railSegs||[];if(RH&&RN===S.length)return;RH=WQ.grid(RC);RN=S.length;for(const s of S){const x0=Math.min(s[0],s[3])-1,x1=Math.max(s[0],s[3])+1,z0=Math.min(s[1],s[4])-1,z1=Math.max(s[1],s[4])+1;
+      RH.addBox(x0,z0,x1,z1,s)}}
+  function railHit(x,z,y,r){if(!window.__railSegs)return false;railIdx();const l=RH.cellAt(x,z);if(!l)return false;const rr=Math.max(.28,(r||0)*.45);
     const foot=y===undefined?groundAt(x,z):y;
     for(const s of l){const dx=s[3]-s[0],dz=s[4]-s[1],L2=dx*dx+dz*dz||1e-6;const t=Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/L2));const px=s[0]+dx*t-x,pz=s[1]+dz*t-z;if(px*px+pz*pz>rr*rr)continue;
       const top=s[2]+(s[5]-s[2])*t;if(foot>=top-.15)continue;return true}return false}
   // small shrubs: slow zones
-  const SH=new Map(),SC=8;
-  function shrub(x,z,r){const k=Math.floor(x/SC)+','+Math.floor(z/SC);let l=SH.get(k);if(!l)SH.set(k,l=[]);l.push(x,z,r)}
-  function shrubAt(x,z){const i0=Math.floor(x/SC),j0=Math.floor(z/SC);for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){const l=SH.get(i+','+j);if(!l)continue;for(let k=0;k<l.length;k+=3){const dx=x-l[k],dz=z-l[k+1];if(dx*dx+dz*dz<l[k+2]*l[k+2])return true}}return false}
+  const SH=WQ.grid(8);
+  function shrub(x,z,r){SH.slot(Math.floor(x/8),Math.floor(z/8)).push(x,z,r)}
+  function shrubAt(x,z){const i0=Math.floor(x/8),j0=Math.floor(z/8);for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){const l=SH.at(i,j);if(!l)continue;for(let k=0;k<l.length;k+=3){const dx=x-l[k],dz=z-l[k+1];if(dx*dx+dz*dz<l[k+2]*l[k+2])return true}}return false}
   // cars as oriented boxes: long axis (cs,sn) = (cos rot, -sin rot)
   function box(cx,cz,cs,sn,x,z,hl,hw,r){const dx=x-cx,dz=z-cz;const u=dx*cs+dz*sn,v=-dx*sn+dz*cs;const pu=hl+r-Math.abs(u),pv=hw+r-Math.abs(v);if(pu<=0||pv<=0)return null;
     return pv<pu?[-sn*Math.sign(v||1)*pv,cs*Math.sign(v||1)*pv]:[cs*Math.sign(u||1)*pu,sn*Math.sign(u||1)*pu]}
@@ -1034,15 +1058,15 @@ const CROPS24=(()=>{const M={};let plots=[];const S0={};
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));g.setIndex(IX);g.computeVertexNormals();
     const mat=new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});const m=new THREE.Mesh(g,typeof envify==='function'?envify(mat,{key:'field'}):mat);m.receiveShadow=true;scene.add(m);window.__stank=[Math.round(Lu),Math.round(Lv)]}
   return{build,apply,stank}})();
-const OBST=(()=>{const CS=6,CH=128;const K=(i,j)=>i*100003+j;const ALL=new Map();let H=new Map(),ci=1e9,cj=1e9,n=0;const st={miss:0,rebuilds:0};
-  const put=(x,z,r,gy,h)=>{const i0=Math.floor((x-r)/CS),i1=Math.floor((x+r)/CS),j0=Math.floor((z-r)/CS),j1=Math.floor((z+r)/CS);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=K(i,j);let l=H.get(k);if(!l)H.set(k,l=[]);l.push(x,z,r,gy,h)}n++};
+const OBST=(()=>{const CS=6,CH=128;const K=(i,j)=>i*100003+j;const ALL=new Map();let H=WQ.grid(CS),ci=1e9,cj=1e9,n=0;const st={miss:0,rebuilds:0};
+  const put=(x,z,r,gy,h)=>{const i0=Math.floor((x-r)/CS),i1=Math.floor((x+r)/CS),j0=Math.floor((z-r)/CS),j1=Math.floor((z+r)/CS);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)H.slot(i,j).push(x,z,r,gy,h);n++};
   const inR=(x,z)=>Math.abs(Math.floor(x/CH)-ci)<=1&&Math.abs(Math.floor(z/CH)-cj)<=1;
   return{st,get n(){return n},center:()=>[ci,cj],inRing:inR,
     add(x,z,r,h,gy){const k=K(Math.floor(x/CH),Math.floor(z/CH));let l=ALL.get(k);if(!l)ALL.set(k,l=[]);l.push(x,z,r,gy,h);if(inR(x,z))put(x,z,r,gy,h)},
-    focus(x,z){if(ci!==1e9&&x>ci*CH-8&&x<(ci+1)*CH+8&&z>cj*CH-8&&z<(cj+1)*CH+8)return false;ci=Math.floor(x/CH);cj=Math.floor(z/CH);H=new Map();n=0;st.rebuilds++;
+    focus(x,z){if(ci!==1e9&&x>ci*CH-8&&x<(ci+1)*CH+8&&z>cj*CH-8&&z<(cj+1)*CH+8)return false;ci=Math.floor(x/CH);cj=Math.floor(z/CH);H=WQ.grid(CS);n=0;st.rebuilds++;
       for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=ALL.get(K(ci+a,cj+b));if(l)for(let k=0;k<l.length;k+=5)put(l[k],l[k+1],l[k+2],l[k+3],l[k+4])}return true},
     hit(x,z,y,r){r=r||0;if(!inR(x,z)){st.miss++;return false}const g=y===undefined?groundAt(x,z):null;const i0=Math.floor((x-r)/CS),i1=Math.floor((x+r)/CS),j0=Math.floor((z-r)/CS),j1=Math.floor((z+r)/CS);
-      for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const l=H.get(K(i,j));if(!l)continue;for(let k=0;k<l.length;k+=5){const dx=x-l[k],dz=z-l[k+1],rr=l[k+2]+r;if(dx*dx+dz*dz>rr*rr)continue;const gy=l[k+3],h=l[k+4];
+      for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const l=H.at(i,j);if(!l)continue;for(let k=0;k<l.length;k+=5){const dx=x-l[k],dz=z-l[k+1],rr=l[k+2]+r;if(dx*dx+dz*dz>rr*rr)continue;const gy=l[k+3],h=l[k+4];
         if(g!==null){if(gy>g+1.5)continue}else if(y<gy-.3||y>gy+h)continue;return true}}
       if(PKhit(x,z,g===null?y:undefined,r))return true;const P=window.__carPos,nc=window.__carN||0;if(P)for(let c=0;c<nc;c++){const cx=P[c*3],cz=P[c*3+1];if(Math.abs(cx-x)>4||Math.abs(cz-z)>4)continue;if(g===null&&y>groundAt(cx,cz)+2)continue;const cs=Math.cos(P[c*3+2]),sn=-Math.sin(P[c*3+2]);
         if(V24.box(cx,cz,cs,sn,x,z,2.4,.95,r*.5+.1))return true}return false}}})();
@@ -1662,10 +1686,10 @@ const INK=(()=>{const sz=new THREE.Vector2();let rt=null;let on=true;
       u.uPI.value.copy(camera.projectionMatrixInverse);u.uCW.value.copy(camera.matrixWorld);renderer.render(sc,oc)}}})();
 
 /* ---------- v16: parked cars you can take — a spatial hash of parked cars; C takes the nearest, getting out parks it where you stop ---------- */
-const PKC=new Map(),PKS=16;const PKk=(i,j)=>i*100003+j;
-function PKadd(c){const k=PKk(Math.floor(c[0]/PKS),Math.floor(c[2]/PKS));let l=PKC.get(k);if(!l)PKC.set(k,l=[]);l.push(c)}
-function PKdel(c){const l=PKC.get(PKk(Math.floor(c[0]/PKS),Math.floor(c[2]/PKS)));if(l){const i=l.indexOf(c);if(i>=0)l.splice(i,1)}}
-function PKeach(x,z,R,f){const i0=Math.floor((x-R)/PKS),i1=Math.floor((x+R)/PKS),j0=Math.floor((z-R)/PKS),j1=Math.floor((z+R)/PKS);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const l=PKC.get(PKk(i,j));if(l)for(const c of l)if(f(c))return true}return false}
+const PKC=WQ.grid(16);
+function PKadd(c){PKC.add(c[0],c[2],c)}
+function PKdel(c){const l=PKC.cellAt(c[0],c[2]);if(l){const i=l.indexOf(c);if(i>=0)l.splice(i,1)}}
+const PKeach=(x,z,R,f)=>PKC.each(x,z,R,f);
 function PKnear(x,z,R){let b=null,bd=R;PKeach(x,z,R,c=>{if(!c.tiger)return;const d=Math.hypot(c[0]-x,c[2]-z);if(d<bd){bd=d;b=c}});return b}
 function PKhit(x,z,y,r){return PKeach(x,z,(r||0)+3.5,c=>{if(y!==undefined&&(y<c[1]-.3||y>c[1]+1.6))return false;const cs=Math.cos(c[3]),sn=-Math.sin(c[3]);
   return !!V24.box(c[0],c[2],cs,sn,x,z,2.45,.95,(r||0)*.5+.1)})}
@@ -2253,9 +2277,8 @@ function streetLampGeo(){const P=[];const k='#3a3a3c';P.push(part(BX(.45,.4,.45,
 
 
 /* ---------- build world once data arrives ---------- */
-let G,groundAt,buildings=[],named=[],cellIdx=new Map(),ridges=[],clouds,lampGlow,vegGroups=[];
+let G,groundAt,buildings=[],named=[],ridges=[],clouds,lampGlow,vegGroups=[];
 const WINU={uLit:{value:.12},uLitI:{value:.8}};
-const CELL=20;
 function build(D){
   const g=D.grid;G=g;const Hq=b64(g.h,Uint16Array);const H=new Float32Array(Hq.length);for(let i=0;i<Hq.length;i++)H[i]=Hq[i]/10;
   groundAt=(x,z)=>{let fx=(x-g.x0)/g.res,fz=(z-g.z0)/g.res;fx=Math.max(0,Math.min(g.nx-1.001,fx));fz=Math.max(0,Math.min(g.nz-1.001,fz));
@@ -2299,14 +2322,12 @@ function build(D){
   const apG=new THREE.PlaneGeometry(9000,9000,1,1);apG.rotateX(-Math.PI/2);const apron=new THREE.Mesh(apG,new THREE.MeshLambertMaterial({color:'#a39f58'}));apron.position.set(0,0,0);apron.receiveShadow=false;scene.add(apron);
 
   reseed('road proximity hash for entr');/* --- road proximity hash (for entrances, signs, shrub placement, lamps) --- */
-  const RH=new Map(),RC=8;const rKey=(x,z)=>Math.floor(x/RC)+','+Math.floor(z/RC);
   for(const r of roads){const pts=dec(r.p);const w=RW[r.h]/2;const foot=isFoot(r)?1:0;
     for(let i=0;i<pts.length-1;i++){const[a,b]=[pts[i],pts[i+1]];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);const n=Math.max(1,Math.ceil(L/3));
-      for(let k=0;k<=n;k++){const x=a[0]+(b[0]-a[0])*k/n,z=a[1]+(b[1]-a[1])*k/n;const key=rKey(x,z);if(!RH.has(key))RH.set(key,[]);RH.get(key).push([x,z,w,foot])}}}
-  const roadDist=(x,z,footOnly)=>{let best=1e9;const i0=Math.floor(x/RC),j0=Math.floor(z/RC);for(let i=i0-2;i<=i0+2;i++)for(let j=j0-2;j<=j0+2;j++){const l=RH.get(i+','+j);if(!l)continue;
-      for(const p of l){if(footOnly===1&&!p[3])continue;if(footOnly===2&&p[3])continue;const d=Math.hypot(p[0]-x,p[1]-z)-p[2];if(d<best)best=d}}return best};
+      for(let k=0;k<=n;k++)WQ.roadPt(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,w,foot)}}
+  const roadDist=WQ.roadDist;
   const onPave=(x,z)=>roadDist(x,z)<0.8;
-  const inAnyBuilding=(x,z)=>{const l=cellIdx.get(Math.floor(x/CELL)+','+Math.floor(z/CELL));if(!l)return false;for(const b of l)if(inside(b.pts,x,z)&&!(b.ax&&inArch(b.ax,x,z)))return true;return false};
+  const inAnyBuilding=(x,z)=>{const l=WQ.bld.cellAt(x,z);if(!l)return false;for(const b of l)if(inside(b.pts,x,z)&&!(b.ax&&inArch(b.ax,x,z)))return true;return false};
 
   reseed('buildings: one merged flatsh');/* --- buildings: one merged flat-shaded mesh with procedural windows --- */
   const BP=[],BC=[],BN=[],BW=[];const tmpA=new THREE.Vector3(),tmpB=new THREE.Vector3(),tmpN=new THREE.Vector3();
@@ -2598,7 +2619,7 @@ function build(D){
     let cx=0,cz=0;for(const p of pts){cx+=p[0];cz+=p[1]}cx/=pts.length;cz/=pts.length;
     let h=b.h;const name=b.name||'';if(name==="Domino's")h=4.6;if(name==='Chipotle')h=4.8;if(name==='Memorial Union South')h=16.6;if(b.hole)h=Math.min(h,22);
     if(GHX.is(b)){const rec=GHX.add(pts,b,sgn,cx,cz,area);buildings.push(rec);named.push(rec);{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[x,z]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
-      for(let i=Math.floor(x0/CELL);i<=Math.floor(x1/CELL);i++)for(let j=Math.floor(z0/CELL);j<=Math.floor(z1/CELL);j++){const kk=i+','+j;if(!cellIdx.has(kk))cellIdx.set(kk,[]);cellIdx.get(kk).push(rec)}}continue}if(name==='Memorial Union Tower')h=36; // guess: tower height from published 141 ft
+      WQ.bld.addBox(x0,z0,x1,z1,rec)}continue}if(name==='Memorial Union Tower')h=36; // guess: tower height from published 141 ft
     let SP=SPEC[name];{const bi=D.B.indexOf(b);const sv=Object.assign({},SV32[bi]||{},SV35[bi]||{});if(Object.keys(sv).length)SP=Object.assign({},sv,SP||{})}if(!SP&&/\b(Alpha|Beta|Gamma|Delta|Epsilon|Zeta|Theta|Kappa|Lambda|Sigma|Tau|Phi|Chi|Omega|Acacia|Pi|Psi)\b/.test(name)&&!/Annex/.test(name)){let hv=0;for(const ch of name)hv=(hv*31+ch.charCodeAt(0))>>>0;const v=hv%5;
       SP=[{col:'#a9513c',roof:'hip',pitch:.5,maxRise:4.5,roofCol:'#4a4652',greek:1,faceRoad:1,win:[3,3.3,3.2]},
           {col:'#ece6da',roof:'hip',pitch:.5,maxRise:4.5,roofCol:'#3d3a42',greek:1,shutters:1,faceRoad:1,win:[3,3.3,3.2]},
@@ -2655,7 +2676,7 @@ function build(D){
     if(SP){rec.spec=1;rec.o=!!o;const f=SP.faceRoad?frontRoad(pts,sgn):frontEdge(pts,sgn,SP.face||QUAD);const tp=applySpec(SP,rec,f,wcol,trim);rec.y1=Math.max(rec.y1,tp)}
     if(name&&!/^(Building \d+|Bridge|Well-)/.test(name))named.push(rec);
     if(rec.solid){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[x,z]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
-      for(let i=Math.floor(x0/CELL);i<=Math.floor(x1/CELL);i++)for(let j=Math.floor(z0/CELL);j<=Math.floor(z1/CELL);j++){const kk=i+','+j;if(!cellIdx.has(kk))cellIdx.set(kk,[]);cellIdx.get(kk).push(rec)}}
+      WQ.bld.addBox(x0,z0,x1,z1,rec)}
   }
 
   reseed('v7: statues fountains sculpt');/* --- v7: statues, fountains, sculptures and plaques (positions from OSM; shapes are stylised stand-ins) --- */
@@ -3025,8 +3046,8 @@ function build(D){
      fragmentShader:'varying float vA;void main(){vec2 c=gl_PointCoord-.5;float a=max(1.-length(c)*2.,0.);gl_FragColor=vec4(vec3(.85,1.,.35)*a*a*vA*1.6,1.);}'}));ff.frustumCulled=false;ff.visible=false;scene.add(ff);
    // tiger
    const tg=crowd(tigerManGeo(),1,{cast:true});tg.col(0,'iC1','#ee8a2c');tg.col(0,'iC3','#e8c040');tg.anim(0,0,0,0);tg.dirty();tg.m.visible=false;
-   const TREEG=new Map();for(const t of treeXZ){const k=Math.floor(t[0]/40)+','+Math.floor(t[1]/40);if(!TREEG.has(k))TREEG.set(k,[]);TREEG.get(k).push(t)}
-   const treeNear=(x,z,r)=>{const out=[];const i0=Math.floor((x-r)/40),i1=Math.floor((x+r)/40),j0=Math.floor((z-r)/40),j1=Math.floor((z+r)/40);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const l=TREEG.get(i+','+j);if(l)for(const t of l)if(Math.hypot(t[0]-x,t[1]-z)<r)out.push(t)}return out};
+   const TREEG=WQ.grid(40);for(const t of treeXZ)TREEG.add(t[0],t[1],t);
+   const treeNear=(x,z,r)=>{const out=[];const i0=Math.floor((x-r)/40),i1=Math.floor((x+r)/40),j0=Math.floor((z-r)/40),j1=Math.floor((z+r)/40);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const l=TREEG.at(i,j);if(l)for(const t of l)if(Math.hypot(t[0]-x,t[1]-z)<r)out.push(t)}return out};
    const lawn=(x,z)=>roadDist(x,z)>1.2&&!inAnyBuilding(x,z);
    const spotNear=(cx,cz,r0,r1,ok)=>{for(let k=0;k<12;k++){const a=rnd()*6.28,r=r0+rnd()*(r1-r0);const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(!ok||ok(x,z))return[x,z]}return null};
    const L={on:{people:NP,cars:NC,birds:1,flocks:1,squ:1,bf:0,ff:0,umb:0,birdSet:['robin','cardinal','bluebird','sparrow','crow']},tigerPh:0,tigerYaw:Math.PI};
@@ -3114,9 +3135,9 @@ const SIG34=(()=>{const P=[[81.4, 328.4], [864.0, 40.8], [-213.6, -748.8], [475.
    // --- cars: speed control, stops, yielding at crosswalks, following distance, ground-conforming pitch and roll, rolling wheels, brake lights
    tm.forEach(m=>{const n=m.instanceMatrix.count;for(const k of['iRoll','iBrake']){const a=new THREE.InstancedBufferAttribute(new Float32Array(n),1);a.setUsage(THREE.DynamicDrawUsage);m.geometry.setAttribute(k,a)}});
    for(const a of cars){a.cv=a.v*.6;a.roll=0;a.wait=0;a.clear=''}
-   const PH=new Map();let phT=0;const pedNear=(x,z,r)=>{const l=PH.get(Math.floor(x/6)+','+Math.floor(z/6));if(l)for(const p of l)if(Math.hypot(p[0]-x,p[1]-z)<r)return true;return false};
+   const PH=WQ.grid(6);let phT=0;const pedNear=(x,z,r)=>{const l=PH.cellAt(x,z);if(l)for(const p of l)if(Math.hypot(p[0]-x,p[1]-z)<r)return true;return false};
    const WB=[1.35,1.45,1.75];const carPos=new Float32Array(NC*3);window.__carPos=carPos;window.__carN=0;
-   const CARS=(dt,px,pz,walking)=>{phT-=dt;if(phT<0){phT=.25;PH.clear();const put=(x,z)=>{const k=Math.floor(x/6)+','+Math.floor(z/6);if(!PH.has(k))PH.set(k,[]);PH.get(k).push([x,z])};
+   const CARS=(dt,px,pz,walking)=>{phT-=dt;if(phT<0){phT=.25;PH.clear();const put=(x,z)=>PH.add(x,z,[x,z]);
        for(let i=0;i<L.on.people;i++){const a=people[i];if(a.px!==undefined)put(a.px,a.pz)}if(walking)put(px,pz)}
      const occ=new Map();for(let i=0;i<cars.length&&i<L.on.cars;i++){const a=cars[i];if(!occ.has(a.li))occ.set(a.li,[]);occ.get(a.li).push(a)}
      let tr=0,spd=0,ns=0;SNDS.brake=null;
@@ -3497,8 +3518,6 @@ function setMode(m){if(IN.on&&m!=='walk')IN.leave();mode=m;if(m!=='walk'){ME.sit
   if(m==='walk'){cam.pitch=-0.28;const p=freeSpot(cam.x,cam.z);cam.x=p[0];cam.z=p[1];camD=1}else if(cam.y<groundAt(cam.x,cam.z)+4)cam.y=groundAt(cam.x,cam.z)+6}
 $('mWalk').onclick=()=>{setMode('walk');canvas.focus()};$('mFly').onclick=()=>{setMode('fly');canvas.focus()};
 const inside=(pts,x,z)=>{let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
-function solidAt(x,z,y){const l=cellIdx.get(Math.floor(x/CELL)+','+Math.floor(z/CELL));if(!l)return false;for(const b of l)if((y===undefined||y<b.y1+1)&&inside(b.pts,x,z)&&!(b.ax&&inArch(b.ax,x,z)))return true;return false}
-function blocked(x,z,y,r){if(IN.on)return IN.hit(x,z,r);if(solidAt(x,z,y))return true;if(OBST.hit(x,z,y,r))return true;if(!(ME.ride==='skate'&&ME.jy>0)&&V24.railHit(x,z,y,r)&&!V24.railHit(cam.x,cam.z,y,r))return true;if(r)for(let a=0;a<6.28;a+=.785)if(solidAt(x+Math.cos(a)*r,z+Math.sin(a)*r,y))return true;return false}
 function freeSpot(x,z){OBST.focus(x,z);if(!blocked(x,z))return[x,z];for(let r=4;r<200;r+=4)for(let a=0;a<6.28;a+=.4){const X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(!blocked(X,Z))return[X,Z]}return[x,z]}
 function flyTo(m){setMode('fly');const L=Math.hypot(...m.from);const fx=m.from[0]/L,fz=m.from[1]/L;const gx=m.x+fx*m.dist,gz=m.z+fz*m.dist;const ty=groundAt(m.x,m.z);
   const ey=Math.max(groundAt(gx,gz)+8,ty+m.alt);const yaw=Math.atan2(-(m.x-gx),-(m.z-gz));const pitch=Math.atan2(ty+15-ey,Math.hypot(m.x-gx,m.z-gz));
