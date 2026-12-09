@@ -1,8 +1,6 @@
+<p align="center"><a href="https://mizzousimulator.com/"><img src="docs/showcase.png" alt="Mizzou Simulator on desktop and mobile: an aerial view over Francis Quadrangle toward Jesse Hall, and a tiger character walking past Jesse Hall"></a></p>
+
 # Mizzou Simulator
-
-**The University of Missouri campus, rebuilt in 3D. Free, and it runs in your browser.**
-
-<!-- showcase image: drag showcase.png here -->
 
 Walk, bike, skate, drive or fly across Mizzou and downtown Columbia, MO. The world is built from OpenStreetMap and USGS lidar, drawn in a comic-ink PS1 style, with live weather, seasons and a day/night cycle. You can play solo or with whoever else is on campus.
 
